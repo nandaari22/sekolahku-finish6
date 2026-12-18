@@ -1,0 +1,1702 @@
+{
+  "users": [
+    {
+      "id": "usr-1",
+      "username": "admin",
+      "password": "admin",
+      "name": "Administrator Sistem",
+      "role": "admin",
+      "lockLoginSelection": false
+    },
+    {
+      "id": "usr-2",
+      "username": "guru",
+      "password": "guru123",
+      "name": "Ahmad Fauzi, M.Si.",
+      "role": "guru",
+      "allowedMenus": [
+        "dashboard",
+        "penilaian",
+        "curhat",
+        "kedisiplinan-point",
+        "raport-sts-nilai"
+      ],
+      "lockLoginSelection": false
+    },
+    {
+      "id": "usr-4",
+      "username": "sekretaris",
+      "password": "sekretaris123",
+      "name": "Sekretaris Kelas",
+      "role": "sekretaris",
+      "allowedMenus": [
+        "dashboard",
+        "siswa",
+        "absensi-ketidakhadiran",
+        "kedisiplinan-point",
+        "materi"
+      ],
+      "lockLoginSelection": false
+    }
+  ],
+  "homeroomTeachers": [
+    {
+      "id": "wk-01",
+      "nip": "198204152008012011",
+      "name": "Dra. Ratna Sari Dewi, M.Pd.",
+      "subjectSpecialty": "Matematika",
+      "phone": "0812-2201-4401",
+      "email": "ratna.dewi@ruangkelas.sch.id",
+      "classId": "cls-xa",
+      "status": "Aktif"
+    },
+    {
+      "id": "wk-02",
+      "nip": "198609212010011008",
+      "name": "Budi Santoso, S.Pd.",
+      "subjectSpecialty": "Bahasa Indonesia",
+      "phone": "0813-3302-5502",
+      "email": "budi.santoso@ruangkelas.sch.id",
+      "classId": "cls-xb",
+      "status": "Aktif"
+    },
+    {
+      "id": "wk-03",
+      "nip": "198401102009021004",
+      "name": "Ahmad Fauzi, M.Si.",
+      "subjectSpecialty": "IPA Terpadu",
+      "phone": "0856-4403-6603",
+      "email": "ahmad.fauzi@ruangkelas.sch.id",
+      "classId": "cls-xi1",
+      "status": "Aktif"
+    }
+  ],
+  "classes": [
+    {
+      "id": "cls-xa",
+      "name": "X-A Merdeka",
+      "gradeLevel": "Kelas X",
+      "homeroomTeacher": "Dra. Ratna Sari Dewi, M.Pd.",
+      "academicYear": "2026/2027",
+      "capacity": 32
+    },
+    {
+      "id": "cls-xb",
+      "name": "X-B Merdeka",
+      "gradeLevel": "Kelas X",
+      "homeroomTeacher": "Budi Santoso, S.Pd.",
+      "academicYear": "2026/2027",
+      "capacity": 32
+    },
+    {
+      "id": "cls-xi1",
+      "name": "XI-IPA 1",
+      "gradeLevel": "Kelas XI",
+      "homeroomTeacher": "Ahmad Fauzi, M.Si.",
+      "academicYear": "2026/2027",
+      "capacity": 30
+    }
+  ],
+  "students": [
+    {
+      "id": "stu-01",
+      "nis": "20261001",
+      "name": "Aisyah Putri Maharani",
+      "classId": "cls-xa",
+      "gender": "P",
+      "parentPhone": "0812-3456-7801",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-02",
+      "nis": "20261002",
+      "name": "Bagas Pratama Wijaya",
+      "classId": "cls-xa",
+      "gender": "L",
+      "parentPhone": "0812-3456-7802",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-03",
+      "nis": "20261003",
+      "name": "Citra Lestari Handayani",
+      "classId": "cls-xa",
+      "gender": "P",
+      "parentPhone": "0812-3456-7803",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-04",
+      "nis": "20261004",
+      "name": "Dimas Aditya Nugroho",
+      "classId": "cls-xa",
+      "gender": "L",
+      "parentPhone": "0812-3456-7804",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-05",
+      "nis": "20261005",
+      "name": "Eka Rahmawati",
+      "classId": "cls-xa",
+      "gender": "P",
+      "parentPhone": "0812-3456-7805",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-06",
+      "nis": "20261006",
+      "name": "Fajar Ramadhan",
+      "classId": "cls-xa",
+      "gender": "L",
+      "parentPhone": "0812-3456-7806",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-07",
+      "nis": "20261007",
+      "name": "Gita Puspita Sari",
+      "classId": "cls-xa",
+      "gender": "P",
+      "parentPhone": "0812-3456-7807",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-08",
+      "nis": "20261008",
+      "name": "Hendra Kusuma",
+      "classId": "cls-xa",
+      "gender": "L",
+      "parentPhone": "0812-3456-7808",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-09",
+      "nis": "20261009",
+      "name": "Intan Permata",
+      "classId": "cls-xb",
+      "gender": "P",
+      "parentPhone": "0813-4455-8801",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-10",
+      "nis": "20261010",
+      "name": "Joko Susilo",
+      "classId": "cls-xb",
+      "gender": "L",
+      "parentPhone": "0813-4455-8802",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-11",
+      "nis": "20261011",
+      "name": "Kartika Ayuningtyas",
+      "classId": "cls-xb",
+      "gender": "P",
+      "parentPhone": "0813-4455-8803",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-12",
+      "nis": "20261012",
+      "name": "Lutfi Hakim",
+      "classId": "cls-xb",
+      "gender": "L",
+      "parentPhone": "0813-4455-8804",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-13",
+      "nis": "20261013",
+      "name": "Mutiara Azzahra",
+      "classId": "cls-xb",
+      "gender": "P",
+      "parentPhone": "0813-4455-8805",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-14",
+      "nis": "20252001",
+      "name": "Nadia Safitri",
+      "classId": "cls-xi1",
+      "gender": "P",
+      "parentPhone": "0856-7788-9901",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-15",
+      "nis": "20252002",
+      "name": "Oki Setiawan",
+      "classId": "cls-xi1",
+      "gender": "L",
+      "parentPhone": "0856-7788-9902",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-16",
+      "nis": "20252003",
+      "name": "Putri Wulandari",
+      "classId": "cls-xi1",
+      "gender": "P",
+      "parentPhone": "0856-7788-9903",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-17",
+      "nis": "20252004",
+      "name": "Rizky Maulana",
+      "classId": "cls-xi1",
+      "gender": "L",
+      "parentPhone": "0856-7788-9904",
+      "status": "Aktif"
+    },
+    {
+      "id": "stu-18",
+      "nis": "20252005",
+      "name": "Salsa Bila Khairunnisa",
+      "classId": "cls-xi1",
+      "gender": "P",
+      "parentPhone": "0856-7788-9905",
+      "status": "Aktif"
+    }
+  ],
+  "absences": [
+    {
+      "id": "abs-01",
+      "date": "2026-12-07",
+      "classId": "cls-xa",
+      "studentId": "stu-04",
+      "status": "Sakit",
+      "note": "Demam, ada surat keterangan orang tua",
+      "createdAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "abs-02",
+      "date": "2026-12-07",
+      "classId": "cls-xa",
+      "studentId": "stu-06",
+      "status": "Izin",
+      "note": "Mengikuti lomba olimpiade tingkat kota",
+      "createdAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "abs-03",
+      "date": "2026-12-06",
+      "classId": "cls-xb",
+      "studentId": "stu-10",
+      "status": "Alpha",
+      "note": "Belum ada keterangan hingga jam pelajaran ke-4",
+      "createdAt": "2026-12-06T15:44:23.578Z"
+    }
+  ],
+  "fullAttendance": [
+    {
+      "id": "full-01",
+      "date": "2026-12-07",
+      "classId": "cls-xi1",
+      "totalStudents": 5,
+      "note": "Seluruh siswa hadir tepat waktu pada jam pertama",
+      "recordedBy": "Ahmad Fauzi, M.Si.",
+      "createdAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "full-02",
+      "date": "2026-12-06",
+      "classId": "cls-xa",
+      "totalStudents": 8,
+      "note": "Kehadiran penuh 100%, tidak ada sakit/izin/alpha",
+      "recordedBy": "Dra. Ratna Sari Dewi, M.Pd.",
+      "createdAt": "2026-12-06T15:44:23.578Z"
+    },
+    {
+      "id": "full-03",
+      "date": "2026-12-05",
+      "classId": "cls-xb",
+      "totalStudents": 5,
+      "note": "Masuk semua setelah upacara pagi",
+      "recordedBy": "Budi Santoso, S.Pd.",
+      "createdAt": "2026-12-05T15:44:23.578Z"
+    }
+  ],
+  "truancies": [],
+  "grades": [
+    {
+      "id": "cls-xa__Matematika__stu-01",
+      "studentId": "stu-01",
+      "classId": "cls-xa",
+      "subject": "Matematika",
+      "tugas": [
+        88,
+        90,
+        86,
+        92,
+        91,
+        89,
+        94
+      ],
+      "ph": [
+        85,
+        88,
+        84,
+        90,
+        87,
+        91
+      ],
+      "sts": 82,
+      "sas": 86,
+      "karakter": [
+        90,
+        92,
+        89
+      ],
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__Matematika__stu-02",
+      "studentId": "stu-02",
+      "classId": "cls-xa",
+      "subject": "Matematika",
+      "tugas": [
+        78,
+        80,
+        76,
+        82,
+        79,
+        81,
+        84
+      ],
+      "ph": [
+        74,
+        76,
+        72,
+        78,
+        75,
+        79
+      ],
+      "sts": 64,
+      "sas": 68,
+      "karakter": [
+        84,
+        86,
+        85
+      ],
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__Matematika__stu-03",
+      "studentId": "stu-03",
+      "classId": "cls-xa",
+      "subject": "Matematika",
+      "tugas": [
+        92,
+        94,
+        90,
+        95,
+        93,
+        91,
+        96
+      ],
+      "ph": [
+        90,
+        92,
+        89,
+        93,
+        91,
+        94
+      ],
+      "sts": 88,
+      "sas": 91,
+      "karakter": [
+        94,
+        93,
+        95
+      ],
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__Matematika__stu-04",
+      "studentId": "stu-04",
+      "classId": "cls-xa",
+      "subject": "Matematika",
+      "tugas": [
+        72,
+        75,
+        70,
+        76,
+        74,
+        78,
+        75
+      ],
+      "ph": [
+        68,
+        70,
+        65,
+        72,
+        71,
+        74
+      ],
+      "sts": 54,
+      "sas": 58,
+      "karakter": [
+        80,
+        82,
+        79
+      ],
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__Matematika__stu-05",
+      "studentId": "stu-05",
+      "classId": "cls-xa",
+      "subject": "Matematika",
+      "tugas": [
+        84,
+        86,
+        85,
+        88,
+        87,
+        85,
+        89
+      ],
+      "ph": [
+        80,
+        82,
+        81,
+        84,
+        83,
+        85
+      ],
+      "sts": 76,
+      "sas": 79,
+      "karakter": [
+        88,
+        87,
+        90
+      ],
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__Matematika__stu-06",
+      "studentId": "stu-06",
+      "classId": "cls-xa",
+      "subject": "Matematika",
+      "tugas": [
+        68,
+        72,
+        70,
+        74,
+        71,
+        73,
+        75
+      ],
+      "ph": [
+        64,
+        68,
+        66,
+        70,
+        69,
+        71
+      ],
+      "sts": 48,
+      "sas": 52,
+      "karakter": [
+        78,
+        80,
+        77
+      ],
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__Matematika__stu-07",
+      "studentId": "stu-07",
+      "classId": "cls-xa",
+      "subject": "Matematika",
+      "tugas": [
+        86,
+        85,
+        88,
+        87,
+        89,
+        90,
+        88
+      ],
+      "ph": [
+        82,
+        84,
+        85,
+        86,
+        84,
+        87
+      ],
+      "sts": 78,
+      "sas": 82,
+      "karakter": [
+        89,
+        90,
+        88
+      ],
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__Matematika__stu-08",
+      "studentId": "stu-08",
+      "classId": "cls-xa",
+      "subject": "Matematika",
+      "tugas": [
+        80,
+        82,
+        79,
+        83,
+        81,
+        84,
+        82
+      ],
+      "ph": [
+        77,
+        75,
+        79,
+        80,
+        78,
+        81
+      ],
+      "sts": 70,
+      "sas": 74,
+      "karakter": [
+        85,
+        84,
+        86
+      ],
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    }
+  ],
+  "katrolConfigs": [
+    {
+      "id": "cls-xa__Matematika",
+      "classId": "cls-xa",
+      "subject": "Matematika",
+      "stsMin": 75,
+      "stsMax": 95,
+      "sasMin": 76,
+      "sasMax": 96,
+      "scaleBase": "class"
+    }
+  ],
+  "materials": [
+    {
+      "id": "mat-01",
+      "title": "Persamaan Linear Dua Variabel & Grafik Koordinat",
+      "subject": "Matematika",
+      "classId": "cls-xa",
+      "type": "Modul",
+      "summary": "Panduan lengkap menyelesaikan SPLDV dengan metode eliminasi, substitusi, dan interpretasi grafik Kartesius beserta latihan soal.",
+      "content": "Materi Pertemuan 1–3 Semester Genap:\n\n1. Konsep Dasar SPLDV: Bentuk umum ax + by = c dengan dua variabel berpangkat satu.\n2. Metode Grafik: Menentukan titik potong dua garis lurus pada bidang koordinat.\n3. Metode Substitusi & Eliminasi: Langkah sistematis menyederhanakan persamaan untuk memperoleh himpunan penyelesaian.\n\nLatihan Mandiri: Kerjakan 5 soal studi kasus pada halaman akhir sebelum Penilaian Harian 4.",
+      "resourceUrl": "https://belajar.kemdikbud.go.id",
+      "coverImage": "/assets/images/materi_matematika_geometri_1796616998646.jpg",
+      "authorName": "Dra. Ratna Sari Dewi, M.Pd.",
+      "publishedAt": "2026-12-06"
+    },
+    {
+      "id": "mat-02",
+      "title": "Struktur Sel Tumbuhan, Klorofil & Ekosistem",
+      "subject": "IPA Terpadu",
+      "classId": "ALL",
+      "type": "Ringkasan",
+      "summary": "Ringkasan anatomi jaringan daun, proses fotosintesis pada tingkat molekuler, serta interaksi biotik-abiotik.",
+      "content": "Pokok Bahasan Biologi Terpadu:\n\n• Jaringan Epidermis & Mesofil: Peran stomata dalam pertukaran gas CO2 dan O2.\n• Reaksi Terang & Siklus Calvin: Konversi energi cahaya menjadi energi kimia pada kloroplas.\n• Rantai Makanan & Jaring Ekosistem: Aliran energi antar tingkat trofik.\n\nSiapkan laporan pengamatan mikroskop sederhana untuk dikumpulkan pada Tugas 5.",
+      "resourceUrl": "https://rumah.belajar.go.id",
+      "coverImage": "/assets/images/materi_sains_ekosistem_1796617000659.jpg",
+      "authorName": "Ahmad Fauzi, M.Si.",
+      "publishedAt": "2026-12-05"
+    },
+    {
+      "id": "mat-03",
+      "title": "Kaidah Kebahasaan Teks Argumentasi & Resensi Buku",
+      "subject": "Bahasa Indonesia",
+      "classId": "cls-xb",
+      "type": "Modul",
+      "summary": "Struktur paragraf deduktif-induktif, penggunaan konjungsi kausalitas, dan teknik menyusun kritik sastra yang objektif.",
+      "content": "Panduan Literasi & Penulisan Akademik:\n\n1. Membedakan fakta empiris dan opini argumentatif dalam tajuk rencana.\n2. Menggunakan kalimat efektif serta ejaan PUEBI/EYD V yang tepat.\n3. Kerangka Resensi: Identitas karya, sinopsis ringkas, analisis keunggulan/kelemahan, dan rekomendasi pembaca.",
+      "resourceUrl": "https://badanbahasa.kemdikbud.go.id",
+      "coverImage": "/assets/images/materi_bahasa_literasi_1796617001086.jpg",
+      "authorName": "Budi Santoso, S.Pd.",
+      "publishedAt": "2026-12-07"
+    },
+    {
+      "id": "mat-04",
+      "title": "Algoritma Percabangan & Logika Dasar Pemrograman",
+      "subject": "Informatika",
+      "classId": "cls-xi1",
+      "type": "Tautan",
+      "summary": "Memahami flowchart if-else bersarang, operator logika boolean, serta studi kasus sistem penilaian otomatis.",
+      "content": "Topik Praktikum Lab Komputer:\n\n• Mengubah alur masalah sehari-hari menjadi diagram alir (flowchart).\n• Implementasi kondisi majemuk (AND, OR, NOT) tanpa kebocoran cabang.\n• Latihan membuat kalkulator predikat nilai siswa.",
+      "resourceUrl": "https://informatika.belajar.id",
+      "authorName": "Ahmad Fauzi, M.Si.",
+      "publishedAt": "2026-12-07"
+    }
+  ],
+  "curhat": [
+    {
+      "id": "cur-01",
+      "studentName": "Siswa Anonim",
+      "isAnonymous": true,
+      "classId": "cls-xa",
+      "category": "Akademik",
+      "mood": "Cemas",
+      "message": "Bu/Pak, saya akhir-akhir ini merasa kewalahan membagi waktu antara latihan lomba ekstrakurikuler dan persiapan STS Matematika. Nilai PH terakhir saya turun dan saya takut mengecewakan orang tua.",
+      "status": "Ditanggapi",
+      "teacherReply": "Terima kasih sudah berani bercerita dengan jujur. Tidak apa-apa merasa lelah saat jadwal padat. Besok setelah jam istirahat kedua kita atur jadwal belajar ringkas bersama dan membahas topik PH yang masih sulit, ya.",
+      "repliedAt": "2026-12-06",
+      "createdAt": "2026-12-05"
+    },
+    {
+      "id": "cur-02",
+      "studentName": "Citra Lestari Handayani",
+      "isAnonymous": false,
+      "classId": "cls-xa",
+      "category": "Pertemanan",
+      "mood": "Sedih",
+      "message": "Saya merasa canggung di kelompok tugas proyek karena ide saya sering tidak didengarkan dan pembagian tugasnya terasa kurang adil.",
+      "status": "Menunggu",
+      "teacherReply": "",
+      "repliedAt": "",
+      "createdAt": "2026-12-07"
+    },
+    {
+      "id": "cur-03",
+      "studentName": "Siswa Anonim",
+      "isAnonymous": true,
+      "classId": "cls-xi1",
+      "category": "Motivasi",
+      "mood": "Lelah",
+      "message": "Akhir semester mulai terasa berat dan saya kehilangan fokus belajar di rumah karena suasana rumah cukup bising di sore hari.",
+      "status": "Menunggu",
+      "teacherReply": "",
+      "repliedAt": "",
+      "createdAt": "2026-12-07"
+    }
+  ],
+  "violationRules": [
+    {
+      "id": "rule-01",
+      "code": "P-01",
+      "name": "Terlambat hadir melebihi 10 menit tanpa keterangan",
+      "category": "Ringan",
+      "points": 5,
+      "sanctionGuide": "Teguran lisan & mencatat alasan keterlambatan"
+    },
+    {
+      "id": "rule-02",
+      "code": "P-02",
+      "name": "Atribut seragam sekolah tidak lengkap / tidak rapi",
+      "category": "Ringan",
+      "points": 5,
+      "sanctionGuide": "Teguran lisan & pembinaan kerapihan oleh wali kelas"
+    },
+    {
+      "id": "rule-03",
+      "code": "P-03",
+      "name": "Menggunakan gawai saat pembelajaran tanpa izin guru",
+      "category": "Sedang",
+      "points": 15,
+      "sanctionGuide": "Penitipan gawai hingga jam pulang & pembinaan wali kelas"
+    },
+    {
+      "id": "rule-04",
+      "code": "P-04",
+      "name": "Meninggalkan jam pelajaran / membolos",
+      "category": "Sedang",
+      "points": 20,
+      "sanctionGuide": "Konseling BK, tugas pembinaan & pemberitahuan orang tua"
+    },
+    {
+      "id": "rule-05",
+      "code": "P-05",
+      "name": "Merusak sarana atau fasilitas kelas / sekolah",
+      "category": "Berat",
+      "points": 35,
+      "sanctionGuide": "Surat Peringatan 1, perbaikan fasilitas & panggilan orang tua"
+    },
+    {
+      "id": "rule-06",
+      "code": "P-06",
+      "name": "Perundungan (bullying) atau perkelahian di lingkungan sekolah",
+      "category": "Berat",
+      "points": 50,
+      "sanctionGuide": "Konseling intensif BK, Surat Peringatan & panggilan orang tua"
+    }
+  ],
+  "disciplineRecords": [
+    {
+      "id": "disc-01",
+      "date": "2026-12-05",
+      "classId": "cls-xa",
+      "studentId": "stu-06",
+      "ruleId": "rule-01",
+      "violationName": "Terlambat hadir melebihi 10 menit tanpa keterangan",
+      "category": "Ringan",
+      "points": 5,
+      "description": "Hadir pukul 07.22 WIB saat jam pelajaran pertama sudah berlangsung.",
+      "reportedBy": "Dra. Ratna Sari Dewi, M.Pd.",
+      "followUpStatus": "Selesai",
+      "followUpAction": "Teguran lisan dan membuat komitmen datang tepat waktu bersama wali kelas.",
+      "followUpDate": "2026-12-05",
+      "followUpBy": "Dra. Ratna Sari Dewi, M.Pd.",
+      "createdAt": "2026-12-05T15:44:23.578Z",
+      "followUpAttachments": []
+    },
+    {
+      "id": "disc-02",
+      "date": "2026-12-06",
+      "classId": "cls-xb",
+      "studentId": "stu-10",
+      "ruleId": "rule-04",
+      "violationName": "Meninggalkan jam pelajaran / membolos",
+      "category": "Sedang",
+      "points": 20,
+      "description": "Tidak berada di kelas setelah jam istirahat kedua hingga jam pelajaran terakhir.",
+      "reportedBy": "Budi Santoso, S.Pd.",
+      "followUpStatus": "Dalam Pembinaan",
+      "followUpAction": "Dijadwalkan sesi konseling BK dan komunikasi awal dengan orang tua.",
+      "followUpDate": "2026-12-07",
+      "followUpBy": "Guru BK & Budi Santoso, S.Pd.",
+      "createdAt": "2026-12-06T15:44:23.578Z",
+      "followUpAttachments": []
+    },
+    {
+      "id": "disc-03",
+      "date": "2026-12-07",
+      "classId": "cls-xa",
+      "studentId": "stu-02",
+      "ruleId": "rule-03",
+      "violationName": "Menggunakan gawai saat pembelajaran tanpa izin guru",
+      "category": "Sedang",
+      "points": 15,
+      "description": "Bermain gim di ponsel saat diskusi kelompok berlangsung.",
+      "reportedBy": "Dra. Ratna Sari Dewi, M.Pd.",
+      "followUpStatus": "Belum Ditindak",
+      "followUpAction": "",
+      "followUpDate": "",
+      "followUpBy": "",
+      "createdAt": "2026-12-07T15:44:23.578Z",
+      "followUpAttachments": []
+    }
+  ],
+  "stsScores": [
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Matematika__stu-01",
+      "studentId": "stu-01",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Matematika",
+      "tp1": 88,
+      "tp2": 85,
+      "tp3": 88,
+      "kkm": 75,
+      "score": 92,
+      "competencyNote": "Sangat baik dalam memahami persamaan linear dan pemecahan masalah aljabar.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Indonesia__stu-01",
+      "studentId": "stu-01",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Indonesia",
+      "tp1": 95,
+      "tp2": 97,
+      "tp3": 96,
+      "kkm": 75,
+      "score": 96,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Bahasa Indonesia sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__IPA Terpadu__stu-01",
+      "studentId": "stu-01",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "IPA Terpadu",
+      "tp1": 93,
+      "tp2": 95,
+      "tp3": 94,
+      "kkm": 75,
+      "score": 94,
+      "competencyNote": "Menunjukkan penguasaan kompetensi IPA Terpadu sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Inggris__stu-01",
+      "studentId": "stu-01",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Inggris",
+      "tp1": 94,
+      "tp2": 96,
+      "tp3": 95,
+      "kkm": 75,
+      "score": 95,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Bahasa Inggris sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Informatika__stu-01",
+      "studentId": "stu-01",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Informatika",
+      "tp1": 96,
+      "tp2": 98,
+      "tp3": 97,
+      "kkm": 75,
+      "score": 97,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Informatika sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Matematika__stu-02",
+      "studentId": "stu-02",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Matematika",
+      "tp1": 78,
+      "tp2": 74,
+      "tp3": 76,
+      "kkm": 75,
+      "score": 75,
+      "competencyNote": "Mampu menyelesaikan konsep dasar persamaan linear dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Indonesia__stu-02",
+      "studentId": "stu-02",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Indonesia",
+      "tp1": 78,
+      "tp2": 80,
+      "tp3": 79,
+      "kkm": 75,
+      "score": 79,
+      "competencyNote": "Mencapai ketuntasan belajar Bahasa Indonesia dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__IPA Terpadu__stu-02",
+      "studentId": "stu-02",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "IPA Terpadu",
+      "tp1": 76,
+      "tp2": 78,
+      "tp3": 77,
+      "kkm": 75,
+      "score": 77,
+      "competencyNote": "Mencapai ketuntasan belajar IPA Terpadu dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Inggris__stu-02",
+      "studentId": "stu-02",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Inggris",
+      "tp1": 77,
+      "tp2": 79,
+      "tp3": 78,
+      "kkm": 75,
+      "score": 78,
+      "competencyNote": "Mencapai ketuntasan belajar Bahasa Inggris dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Informatika__stu-02",
+      "studentId": "stu-02",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Informatika",
+      "tp1": 79,
+      "tp2": 81,
+      "tp3": 80,
+      "kkm": 75,
+      "score": 80,
+      "competencyNote": "Mencapai ketuntasan belajar Informatika dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Matematika__stu-03",
+      "studentId": "stu-03",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Matematika",
+      "tp1": 92,
+      "tp2": 90,
+      "tp3": 92,
+      "kkm": 75,
+      "score": 98,
+      "competencyNote": "Sangat baik dalam memahami persamaan linear dan pemecahan masalah aljabar.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Indonesia__stu-03",
+      "studentId": "stu-03",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Indonesia",
+      "tp1": 97,
+      "tp2": 98,
+      "tp3": 98,
+      "kkm": 75,
+      "score": 98,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Bahasa Indonesia sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__IPA Terpadu__stu-03",
+      "studentId": "stu-03",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "IPA Terpadu",
+      "tp1": 97,
+      "tp2": 98,
+      "tp3": 98,
+      "kkm": 75,
+      "score": 98,
+      "competencyNote": "Menunjukkan penguasaan kompetensi IPA Terpadu sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Inggris__stu-03",
+      "studentId": "stu-03",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Inggris",
+      "tp1": 97,
+      "tp2": 98,
+      "tp3": 98,
+      "kkm": 75,
+      "score": 98,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Bahasa Inggris sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Informatika__stu-03",
+      "studentId": "stu-03",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Informatika",
+      "tp1": 97,
+      "tp2": 98,
+      "tp3": 98,
+      "kkm": 75,
+      "score": 98,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Informatika sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Matematika__stu-04",
+      "studentId": "stu-04",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Matematika",
+      "tp1": 72,
+      "tp2": 68,
+      "tp3": 70,
+      "kkm": 75,
+      "score": 75,
+      "competencyNote": "Mampu menyelesaikan konsep dasar persamaan linear dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Indonesia__stu-04",
+      "studentId": "stu-04",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Indonesia",
+      "tp1": 78,
+      "tp2": 80,
+      "tp3": 79,
+      "kkm": 75,
+      "score": 79,
+      "competencyNote": "Mencapai ketuntasan belajar Bahasa Indonesia dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__IPA Terpadu__stu-04",
+      "studentId": "stu-04",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "IPA Terpadu",
+      "tp1": 76,
+      "tp2": 78,
+      "tp3": 77,
+      "kkm": 75,
+      "score": 77,
+      "competencyNote": "Mencapai ketuntasan belajar IPA Terpadu dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Inggris__stu-04",
+      "studentId": "stu-04",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Inggris",
+      "tp1": 77,
+      "tp2": 79,
+      "tp3": 78,
+      "kkm": 75,
+      "score": 78,
+      "competencyNote": "Mencapai ketuntasan belajar Bahasa Inggris dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Informatika__stu-04",
+      "studentId": "stu-04",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Informatika",
+      "tp1": 79,
+      "tp2": 81,
+      "tp3": 80,
+      "kkm": 75,
+      "score": 80,
+      "competencyNote": "Mencapai ketuntasan belajar Informatika dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Matematika__stu-05",
+      "studentId": "stu-05",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Matematika",
+      "tp1": 84,
+      "tp2": 80,
+      "tp3": 82,
+      "kkm": 75,
+      "score": 86,
+      "competencyNote": "Mampu menyelesaikan konsep dasar persamaan linear dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Indonesia__stu-05",
+      "studentId": "stu-05",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Indonesia",
+      "tp1": 89,
+      "tp2": 91,
+      "tp3": 90,
+      "kkm": 75,
+      "score": 90,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Bahasa Indonesia sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__IPA Terpadu__stu-05",
+      "studentId": "stu-05",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "IPA Terpadu",
+      "tp1": 87,
+      "tp2": 89,
+      "tp3": 88,
+      "kkm": 75,
+      "score": 88,
+      "competencyNote": "Menunjukkan penguasaan kompetensi IPA Terpadu sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Inggris__stu-05",
+      "studentId": "stu-05",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Inggris",
+      "tp1": 88,
+      "tp2": 90,
+      "tp3": 89,
+      "kkm": 75,
+      "score": 89,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Bahasa Inggris sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Informatika__stu-05",
+      "studentId": "stu-05",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Informatika",
+      "tp1": 90,
+      "tp2": 92,
+      "tp3": 91,
+      "kkm": 75,
+      "score": 91,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Informatika sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Matematika__stu-06",
+      "studentId": "stu-06",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Matematika",
+      "tp1": 68,
+      "tp2": 64,
+      "tp3": 68,
+      "kkm": 75,
+      "score": 75,
+      "competencyNote": "Mampu menyelesaikan konsep dasar persamaan linear dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Indonesia__stu-06",
+      "studentId": "stu-06",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Indonesia",
+      "tp1": 78,
+      "tp2": 80,
+      "tp3": 79,
+      "kkm": 75,
+      "score": 79,
+      "competencyNote": "Mencapai ketuntasan belajar Bahasa Indonesia dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__IPA Terpadu__stu-06",
+      "studentId": "stu-06",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "IPA Terpadu",
+      "tp1": 76,
+      "tp2": 78,
+      "tp3": 77,
+      "kkm": 75,
+      "score": 77,
+      "competencyNote": "Mencapai ketuntasan belajar IPA Terpadu dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Inggris__stu-06",
+      "studentId": "stu-06",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Inggris",
+      "tp1": 77,
+      "tp2": 79,
+      "tp3": 78,
+      "kkm": 75,
+      "score": 78,
+      "competencyNote": "Mencapai ketuntasan belajar Bahasa Inggris dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Informatika__stu-06",
+      "studentId": "stu-06",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Informatika",
+      "tp1": 79,
+      "tp2": 81,
+      "tp3": 80,
+      "kkm": 75,
+      "score": 80,
+      "competencyNote": "Mencapai ketuntasan belajar Informatika dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Matematika__stu-07",
+      "studentId": "stu-07",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Matematika",
+      "tp1": 86,
+      "tp2": 82,
+      "tp3": 84,
+      "kkm": 75,
+      "score": 88,
+      "competencyNote": "Sangat baik dalam memahami persamaan linear dan pemecahan masalah aljabar.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Indonesia__stu-07",
+      "studentId": "stu-07",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Indonesia",
+      "tp1": 91,
+      "tp2": 93,
+      "tp3": 92,
+      "kkm": 75,
+      "score": 92,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Bahasa Indonesia sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__IPA Terpadu__stu-07",
+      "studentId": "stu-07",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "IPA Terpadu",
+      "tp1": 89,
+      "tp2": 91,
+      "tp3": 90,
+      "kkm": 75,
+      "score": 90,
+      "competencyNote": "Menunjukkan penguasaan kompetensi IPA Terpadu sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Inggris__stu-07",
+      "studentId": "stu-07",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Inggris",
+      "tp1": 90,
+      "tp2": 92,
+      "tp3": 91,
+      "kkm": 75,
+      "score": 91,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Bahasa Inggris sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Informatika__stu-07",
+      "studentId": "stu-07",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Informatika",
+      "tp1": 92,
+      "tp2": 94,
+      "tp3": 93,
+      "kkm": 75,
+      "score": 93,
+      "competencyNote": "Menunjukkan penguasaan kompetensi Informatika sangat baik pada tengah semester.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Matematika__stu-08",
+      "studentId": "stu-08",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Matematika",
+      "tp1": 80,
+      "tp2": 77,
+      "tp3": 75,
+      "kkm": 75,
+      "score": 80,
+      "competencyNote": "Mampu menyelesaikan konsep dasar persamaan linear dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Indonesia__stu-08",
+      "studentId": "stu-08",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Indonesia",
+      "tp1": 83,
+      "tp2": 85,
+      "tp3": 84,
+      "kkm": 75,
+      "score": 84,
+      "competencyNote": "Mencapai ketuntasan belajar Bahasa Indonesia dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__IPA Terpadu__stu-08",
+      "studentId": "stu-08",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "IPA Terpadu",
+      "tp1": 81,
+      "tp2": 83,
+      "tp3": 82,
+      "kkm": 75,
+      "score": 82,
+      "competencyNote": "Mencapai ketuntasan belajar IPA Terpadu dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Bahasa Inggris__stu-08",
+      "studentId": "stu-08",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Bahasa Inggris",
+      "tp1": 82,
+      "tp2": 84,
+      "tp3": 83,
+      "kkm": 75,
+      "score": 83,
+      "competencyNote": "Mencapai ketuntasan belajar Bahasa Inggris dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__Informatika__stu-08",
+      "studentId": "stu-08",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "subject": "Informatika",
+      "tp1": 84,
+      "tp2": 86,
+      "tp3": 85,
+      "kkm": 75,
+      "score": 85,
+      "competencyNote": "Mencapai ketuntasan belajar Informatika dengan baik.",
+      "updatedAt": "2026-12-07T15:44:23.578Z"
+    }
+  ],
+  "stsAttendance": [
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__stu-01",
+      "studentId": "stu-01",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "sakit": 0,
+      "izin": 0,
+      "alpha": 0,
+      "homeroomNote": "Pertahankan kedisiplinan, keaktifan diskusi, dan prestasi belajarmu di kelas.",
+      "updatedAt": "2026-12-07T15:44:23.579Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__stu-04",
+      "studentId": "stu-04",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "sakit": 1,
+      "izin": 0,
+      "alpha": 0,
+      "homeroomNote": "Terus tingkatkan ketelitian latihan soal agar capaian tengah semester semakin optimal.",
+      "updatedAt": "2026-12-07T15:44:23.579Z"
+    },
+    {
+      "id": "cls-xa__2026/2027__Semester 1 (Ganjil)__stu-06",
+      "studentId": "stu-06",
+      "classId": "cls-xa",
+      "academicYear": "2026/2027",
+      "semester": "Semester 1 (Ganjil)",
+      "sakit": 0,
+      "izin": 1,
+      "alpha": 0,
+      "homeroomNote": "Aktif berprestasi di kegiatan sekolah; tetap jaga keseimbangan dengan tugas harian.",
+      "updatedAt": "2026-12-07T15:44:23.579Z"
+    }
+  ],
+  "semesterScores": [],
+  "tkaScores": [],
+  "tkaCustomSubjects": [
+    {
+      "id": "tka-mat",
+      "code": "MAT",
+      "name": "Matematika"
+    },
+    {
+      "id": "tka-bin",
+      "code": "BIN",
+      "name": "Bahasa Indonesia"
+    }
+  ],
+  "stsSettings": {
+    "schoolName": "SMP NEGERI 4 TULUNGAGUNG",
+    "schoolAddress": "JL. KH ABDUL FATAH IV/1 TLP. (0355)322519",
+    "city": "Tulungagung",
+    "reportDate": "2026-12-07",
+    "principalName": "Drs. Hendra Wijaya, M.Pd.",
+    "principalNip": "197108141998021003",
+    "logoLeft": "",
+    "logoRight": "",
+    "showKkm": true,
+    "showDescription": true,
+    "kopLines": {
+      "line1": {
+        "text": "PEMERINTAH DAERAH KABUPATEN TULUNGAGUNG",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 13,
+        "spacingAfter": 0.5
+      },
+      "line2": {
+        "text": "DINAS PENDIDIKAN",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 14,
+        "spacingAfter": 0.5
+      },
+      "line3": {
+        "text": "SMP NEGERI 4 TULUNGAGUNG",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 18,
+        "spacingAfter": 0.5
+      },
+      "line4": {
+        "text": "NPSN: 205155498",
+        "secondaryText": "NSS: 201051601080",
+        "fontWeight": "normal",
+        "fontStyle": "normal",
+        "fontSize": 11,
+        "spacingAfter": 0.5
+      },
+      "line5": {
+        "text": "JL. KH ABDUL FATAH IV/1 TLP. (0355)322519",
+        "fontWeight": "normal",
+        "fontStyle": "normal",
+        "fontSize": 11,
+        "spacingAfter": 0.5
+      },
+      "line6": {
+        "text": "T U L U N G A G U N G",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 12,
+        "spacingAfter": 1.8
+      },
+      "line7": {
+        "text": "LAPORAN PENILAIAN TENGAH SEMESTER GANJIL",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 13,
+        "spacingAfter": 0.6
+      },
+      "line8": {
+        "text": "TAHUN PELAJARAN 2026 / 2027",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 12,
+        "spacingAfter": 2.6
+      }
+    },
+    "keySubjects": [
+      {
+        "order": 1,
+        "label": "Pendidikan Agama dan Budi Pekerti",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 2,
+        "label": "Pendidikan Pancasila",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 3,
+        "label": "Bahasa Indonesia",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 4,
+        "label": "Matematika",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 5,
+        "label": "Ilmu Pengetahuan Alam",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 6,
+        "label": "Ilmu Pengetahuan Sosial",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 7,
+        "label": "Bahasa Inggris",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 8,
+        "label": "Pendidikan Jasmani, Olah Raga dan Kesehatan",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 9,
+        "label": "Informatika",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 10,
+        "label": "Seni Budaya / Prakarya",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 11,
+        "label": "Bahasa Jawa",
+        "sourceSubject": "",
+        "enabled": true
+      }
+    ],
+    "printPage": {
+      "marginTop": 9,
+      "marginBottom": 9,
+      "marginLeft": 14,
+      "marginRight": 14,
+      "kopToTitleGap": 3.5,
+      "identityFontSize": 9,
+      "tableFontSize": 9,
+      "identityLeftWidth": 52,
+      "identityRowGap": 1.2,
+      "identityToTableGap": 4,
+      "tableToAbsenceGap": 4,
+      "signatureTopGap": 4.5,
+      "signatureSpace": 10,
+      "principalTopGap": 4.8
+    },
+    "semesterSubjectOrder": [
+      "PAIBP",
+      "PPKN",
+      "BIN",
+      "BIG",
+      "MULOK",
+      "MTK",
+      "IPA",
+      "IPS",
+      "PJOK",
+      "PSB",
+      "INF",
+      "PAK"
+    ],
+    "semesterPakClassIds": []
+  },
+  "loginSettings": {
+    "schoolName": "SMP NEGERI 4 TULUNGAGUNG",
+    "schoolTagline": "RuangKelas — Sistem Kelas Sekolah Digital & Manajemen Akademik",
+    "logoUrl": "/assets/images/school_logo_1796660079827.jpg",
+    "backgroundUrl": "/assets/images/login_school_bg_1796660080821.jpg",
+    "backgroundOpacity": 40,
+    "appBackgroundUrl": "/assets/images/login_school_bg_1796660080821.jpg",
+    "appBackgroundOpacity": 100,
+    "appName": "RuangKelas",
+    "websiteLogoUrl": ""
+  },
+  "autoBackupSettings": {
+    "enabled": false,
+    "scheduleDay": "everyday",
+    "timerHours": 0,
+    "timerMinutes": 30,
+    "timerSeconds": 0,
+    "autoDownloadFile": false,
+    "driveUrl": "",
+    "driveFolderId": "1Yf1ufo1kgsUTmIzr50zOpP_CBhDYS9gE",
+    "connectionStatus": "disconnected",
+    "lastStatusMessage": "Belum terhubung ke URL Drive.",
+    "lastCheckedAt": null,
+    "lastBackupAt": null,
+    "lastBackupFileName": "",
+    "evidenceDriveUrl": "",
+    "evidenceDriveFolderId": "1pva09Oxkjqdni4xorx6DF5vox6Hv3XIf",
+    "evidenceConnectionStatus": "disconnected",
+    "evidenceLastStatusMessage": "Belum diuji koneksi ke folder Drive bukti kedisiplinan.",
+    "evidenceLastCheckedAt": null
+  },
+  "subjectItems": [
+    {
+      "id": "sub-01",
+      "code": "MAT-01",
+      "name": "Matematika",
+      "group": "MIPA & Teknologi",
+      "kkm": 75,
+      "hoursPerWeek": 4,
+      "teacherName": "Dra. Ratna Sari Dewi, M.Pd.",
+      "status": "Aktif"
+    },
+    {
+      "id": "sub-02",
+      "code": "BIN-02",
+      "name": "Bahasa Indonesia",
+      "group": "Bahasa & Sastra",
+      "kkm": 75,
+      "hoursPerWeek": 4,
+      "teacherName": "Budi Santoso, S.Pd.",
+      "status": "Aktif"
+    },
+    {
+      "id": "sub-03",
+      "code": "IPA-03",
+      "name": "IPA Terpadu",
+      "group": "MIPA & Teknologi",
+      "kkm": 75,
+      "hoursPerWeek": 4,
+      "teacherName": "Ahmad Fauzi, M.Si.",
+      "status": "Aktif"
+    },
+    {
+      "id": "sub-04",
+      "code": "BIG-04",
+      "name": "Bahasa Inggris",
+      "group": "Bahasa & Sastra",
+      "kkm": 75,
+      "hoursPerWeek": 3,
+      "teacherName": "Siti Nurhaliza, S.Pd.",
+      "status": "Aktif"
+    },
+    {
+      "id": "sub-05",
+      "code": "INF-05",
+      "name": "Informatika",
+      "group": "MIPA & Teknologi",
+      "kkm": 75,
+      "hoursPerWeek": 3,
+      "teacherName": "Ahmad Fauzi, M.Si.",
+      "status": "Aktif"
+    }
+  ],
+  "subjects": [
+    "Matematika",
+    "Bahasa Indonesia",
+    "IPA Terpadu",
+    "Bahasa Inggris",
+    "Informatika"
+  ],
+  "schedules": [],
+  "journals": [],
+  "teachingModules": []
+}

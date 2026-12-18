@@ -1,0 +1,10 @@
+{
+  "name": "sekolahku/php",
+  "description": "Sistem Kelas Sekolah Digital (RuangKelas) - Versi PHP 7.4 / 8.x & Database MySQL/JSON",
+  "type": "project",
+  "require": {
+    "php": "^7.4 || ^8.0",
+    "ext-pdo": "*",
+    "ext-json": "*"
+  }
+}

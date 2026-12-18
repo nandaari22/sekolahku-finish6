@@ -1,0 +1,6 @@
+{
+  "name": "Sistem Kelas Sekolah Digital",
+  "description": "Sistem manajemen kelas sekolah digital terpadu untuk absensi, penilaian guru, akses materi siswa, dan ruang curhat siswa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,12 @@
+DirectoryIndex index.php login.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(config|data|database|includes|views)/ - [F,L]
+</IfModule>
+
+<FilesMatch "\.(sql|md|lock|json)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>

@@ -1,0 +1,227 @@
+{
+  "stsSettings": {
+    "schoolName": "SMP NEGERI 4 TULUNGAGUNG",
+    "schoolAddress": "JL. KH ABDUL FATAH IV/1 TLP. (0355)322519",
+    "city": "Tulungagung",
+    "reportDate": "2026-12-07",
+    "principalName": "Drs. Hendra Wijaya, M.Pd.",
+    "principalNip": "197108141998021003",
+    "logoLeft": "",
+    "logoRight": "",
+    "showKkm": true,
+    "showDescription": true,
+    "kopLines": {
+      "line1": {
+        "text": "PEMERINTAH DAERAH KABUPATEN TULUNGAGUNG",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 13,
+        "spacingAfter": 0.5
+      },
+      "line2": {
+        "text": "DINAS PENDIDIKAN",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 14,
+        "spacingAfter": 0.5
+      },
+      "line3": {
+        "text": "SMP NEGERI 4 TULUNGAGUNG",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 18,
+        "spacingAfter": 0.5
+      },
+      "line4": {
+        "text": "NPSN: 205155498",
+        "secondaryText": "NSS: 201051601080",
+        "fontWeight": "normal",
+        "fontStyle": "normal",
+        "fontSize": 11,
+        "spacingAfter": 0.5
+      },
+      "line5": {
+        "text": "JL. KH ABDUL FATAH IV/1 TLP. (0355)322519",
+        "fontWeight": "normal",
+        "fontStyle": "normal",
+        "fontSize": 11,
+        "spacingAfter": 0.5
+      },
+      "line6": {
+        "text": "T U L U N G A G U N G",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 12,
+        "spacingAfter": 1.8
+      },
+      "line7": {
+        "text": "LAPORAN PENILAIAN TENGAH SEMESTER GANJIL",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 13,
+        "spacingAfter": 0.6
+      },
+      "line8": {
+        "text": "TAHUN PELAJARAN 2026 / 2027",
+        "fontWeight": "bold",
+        "fontStyle": "normal",
+        "fontSize": 12,
+        "spacingAfter": 2.6
+      }
+    },
+    "keySubjects": [
+      {
+        "order": 1,
+        "label": "Pendidikan Agama dan Budi Pekerti",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 2,
+        "label": "Pendidikan Pancasila",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 3,
+        "label": "Bahasa Indonesia",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 4,
+        "label": "Matematika",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 5,
+        "label": "Ilmu Pengetahuan Alam",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 6,
+        "label": "Ilmu Pengetahuan Sosial",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 7,
+        "label": "Bahasa Inggris",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 8,
+        "label": "Pendidikan Jasmani, Olah Raga dan Kesehatan",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 9,
+        "label": "Informatika",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 10,
+        "label": "Seni Budaya / Prakarya",
+        "sourceSubject": "",
+        "enabled": true
+      },
+      {
+        "order": 11,
+        "label": "Bahasa Jawa",
+        "sourceSubject": "",
+        "enabled": true
+      }
+    ],
+    "printPage": {
+      "marginTop": 9,
+      "marginBottom": 9,
+      "marginLeft": 14,
+      "marginRight": 14,
+      "kopToTitleGap": 3.5,
+      "identityFontSize": 9,
+      "tableFontSize": 9,
+      "identityLeftWidth": 52,
+      "identityRowGap": 1.2,
+      "identityToTableGap": 4,
+      "tableToAbsenceGap": 4,
+      "signatureTopGap": 4.5,
+      "signatureSpace": 10,
+      "principalTopGap": 4.8
+    },
+    "semesterSubjectOrder": [
+      "PAIBP",
+      "PPKN",
+      "BIN",
+      "BIG",
+      "MULOK",
+      "MTK",
+      "IPA",
+      "IPS",
+      "PJOK",
+      "PSB",
+      "INF",
+      "PAK"
+    ],
+    "semesterPakClassIds": []
+  },
+  "loginSettings": {
+    "schoolName": "SMP NEGERI 4 TULUNGAGUNG",
+    "schoolTagline": "RuangKelas — Sistem Kelas Sekolah Digital & Manajemen Akademik",
+    "logoUrl": "/assets/images/school_logo_1796660079827.jpg",
+    "backgroundUrl": "/assets/images/login_school_bg_1796660080821.jpg",
+    "backgroundOpacity": 40,
+    "appBackgroundUrl": "/assets/images/login_school_bg_1796660080821.jpg",
+    "appBackgroundOpacity": 100,
+    "appName": "RuangKelas",
+    "websiteLogoUrl": ""
+  },
+  "autoBackupSettings": {
+    "enabled": false,
+    "scheduleDay": "everyday",
+    "timerHours": 0,
+    "timerMinutes": 30,
+    "timerSeconds": 0,
+    "autoDownloadFile": false,
+    "driveUrl": "",
+    "driveFolderId": "1Yf1ufo1kgsUTmIzr50zOpP_CBhDYS9gE",
+    "connectionStatus": "disconnected",
+    "lastStatusMessage": "Belum terhubung ke URL Drive.",
+    "lastCheckedAt": null,
+    "lastBackupAt": null,
+    "lastBackupFileName": "",
+    "evidenceDriveUrl": "",
+    "evidenceDriveFolderId": "1pva09Oxkjqdni4xorx6DF5vox6Hv3XIf",
+    "evidenceConnectionStatus": "disconnected",
+    "evidenceLastStatusMessage": "Belum diuji koneksi ke folder Drive bukti kedisiplinan.",
+    "evidenceLastCheckedAt": null
+  },
+  "academicYears": [
+    {
+      "id": "tp-20262027-ganjil",
+      "year": "2026/2027",
+      "semester": "Ganjil",
+      "isActive": true,
+      "description": "Tahun Pelajaran aktif bawaan sistem",
+      "createdAt": "2026-12-12T09:58:45.624Z",
+      "updatedAt": "2026-12-18T09:51:33.180Z",
+      "stats": {
+        "classes": 3,
+        "students": 18,
+        "homeroomTeachers": 3,
+        "absences": 3,
+        "grades": 8,
+        "disciplineRecords": 3,
+        "journals": 0,
+        "materials": 4
+      }
+    }
+  ],
+  "activeAcademicYearId": "tp-20262027-ganjil",
+  "activeAcademicYear": "2026/2027",
+  "activeSemester": "Ganjil"
+}

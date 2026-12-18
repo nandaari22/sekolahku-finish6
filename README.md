@@ -1,11 +1,26 @@
-<div align="center">
+# Sistem Kelas Sekolah Digital — Aplikasi Mandiri PHP 8.0+
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Aplikasi manajemen kelas, absensi, penilaian katrol, materi belajar, ruang curhat, kedisiplinan, dan rapor STS dalam **satu sistem terpadu** (Node.js/React & PHP 8.0+ / MySQL).
 
-  <h1>Built with AI Studio</h2>
+## Mode Penyimpanan (Otomatis & Hemat RAM)
+Aplikasi mendukung dua mode otomatis melalui `config/database.php` (`'db_driver' => 'auto'`):
+1. **Mode MySQL / MariaDB** (otomatis aktif jika server MySQL/MariaDB tersedia dan database `sekolahku` siap).
+2. **Mode JSON Mandiri 6 File** (otomatis aktif sebagai fallback bila MySQL belum berjalan, menggunakan 6 file JSON ringkas di folder `data/`: `master.json`, `attendance.json`, `grades.json`, `learning.json`, `sts.json`, dan `settings.json`).
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Cara Menjalankan Mandiri
+### 1. Langsung dengan PHP Built-in Server (Tanpa Node.js)
+```bash
+php -S 0.0.0.0:3000 router.php
+```
+Buka `http://localhost:3000/login.php` di browser.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+### 2. Hosting / XAMPP / Laragon / cPanel
+1. Unggah seluruh file dan folder proyek ini ke `htdocs` atau `public_html`.
+2. Sesuaikan konfigurasi MySQL di `config/database.php` (atau lewat file `.env`) bila ingin memakai MySQL.
+3. Jalankan `install.php` (atau impor `database/sistem_kelas_sekolah_digital.sql`) jika menggunakan database MySQL baru.
 
-</div>
+## Akun Bawaan
+- **Admin**: `admin` / `admin`
+- **Guru**: `guru` / `guru123`
+- **Sekretaris Kelas**: `sekretaris` / `sekretaris123`
+- **Portal Peserta Didik**: Pilih kelas dan nama siswa tanpa password.
