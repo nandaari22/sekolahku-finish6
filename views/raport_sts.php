@@ -91,8 +91,15 @@ if ($isLockClass) {
         $selectedClassId = (string)$classesByGrade[0]['id'];
     }
 }
-$selectedAy = (string)($_GET['ay'] ?? ($classes[0]['academicYear'] ?? '2026/2027'));
-$selectedSem = (string)($_GET['sem'] ?? 'Semester 1 (Ganjil)');
+$defaultActiveAy = trim((string)($state['activeAcademicYear'] ?? ''));
+if ($defaultActiveAy === '') {
+    $defaultActiveAy = trim((string)($classes[0]['academicYear'] ?? '')) ?: '2026/2027';
+}
+$selectedAy = trim((string)($_GET['ay'] ?? $defaultActiveAy)) ?: $defaultActiveAy;
+$defaultActiveSem = (($state['activeSemester'] ?? 'Ganjil') === 'Genap')
+    ? 'Semester 2 (Genap)'
+    : 'Semester 1 (Ganjil)';
+$selectedSem = trim((string)($_GET['sem'] ?? $defaultActiveSem)) ?: $defaultActiveSem;
 $selectedSubject = (string)($_GET['subject'] ?? ($allSubjectOptions[0] ?? 'Matematika'));
 $selectedStudentId = (string)($_GET['studentId'] ?? ($user['studentId'] ?? ''));
 if ($isLockStudent) {
@@ -102,6 +109,9 @@ $printMode = ($role !== 'siswa' && ($_GET['printMode'] ?? 'single') === 'all') ?
 $paperSize = (($_GET['paper'] ?? 'A4') === 'F4') ? 'F4' : 'A4';
 
 $academicYearOptions = ['2025/2026', '2026/2027', '2027/2028'];
+if ($selectedAy !== '' && !in_array($selectedAy, $academicYearOptions, true)) {
+    $academicYearOptions[] = $selectedAy;
+}
 foreach ($classes as $c) {
     $ayItem = trim((string)($c['academicYear'] ?? ''));
     if ($ayItem !== '' && !in_array($ayItem, $academicYearOptions, true)) {
@@ -393,9 +403,9 @@ $curRaportMeta = $raportMetaMap[$raportSection] ?? $raportMetaMap['nilai'];
             $isSel = $selectedSubject === $item['subject'];
             $isComp = $item['total'] > 0 && $item['filled'] === $item['total'];
           ?>
-            <button type="button" onclick="switchStsSubject('<?= e($item['subject']) ?>')" class="text-left p-3 rounded-xl border transition-all cursor-pointer <?= $isSel ? 'bg-gradient-to-br from-violet-600 to-indigo-600 text-white border-violet-600 shadow-sm' : 'bg-slate-50/70 hover:bg-violet-50/60 text-slate-800 border-slate-200' ?>">
+            <button type="button" data-subject="<?= e($item['subject']) ?>" onclick="switchStsSubject(this.dataset.subject)" class="text-left p-3 rounded-xl border transition-all cursor-pointer <?= $isSel ? 'bg-gradient-to-br from-violet-600 to-indigo-600 text-white border-violet-600 shadow-sm' : 'bg-slate-50/70 hover:bg-violet-50/60 text-slate-800 border-slate-200' ?>">
               <div class="text-xs font-bold truncate"><?= e($item['subject']) ?></div>
-              <div class="text-[11px] font-mono tabular-nums mt-1 <?= $isSel ? 'text-violet-100' : ($isComp ? 'text-emerald-700 font-semibold' : 'text-slate-500') ?>">
+              <div data-sts-progress-subject="<?= e($item['subject']) ?>" data-total="<?= (int)$item['total'] ?>" data-selected="<?= $isSel ? '1' : '0' ?>" class="text-[11px] font-mono tabular-nums mt-1 <?= $isSel ? 'text-violet-100' : ($isComp ? 'text-emerald-700 font-semibold' : 'text-slate-500') ?>">
                 <?= $item['filled'] ?>/<?= $item['total'] ?> siswa terisi
               </div>
             </button>
@@ -418,7 +428,7 @@ $curRaportMeta = $raportMetaMap[$raportSection] ?? $raportMetaMap['nilai'];
               </span>
             </div>
             <p class="text-xs text-slate-500 mt-0.5">
-              Isi atau ubah nilai TP1, TP2, TP3, KKM, STS, dan Deskripsi Capaian Kompetensi secara langsung di tabel atau impor nilai menggunakan file Excel (.xlsx / .xls / .csv).
+              Isi atau ubah nilai TP1, TP2, TP3, KKM, STS, dan Deskripsi Capaian Kompetensi secara langsung di tabel atau impor nilai menggunakan file Excel (.xlsx).
             </p>
           </div>
 
@@ -429,14 +439,18 @@ $curRaportMeta = $raportMetaMap[$raportSection] ?? $raportMetaMap['nilai'];
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <input id="sts-excel-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportStsExcel(event)">
+              <input id="sts-excel-input" type="file" accept=".xlsx" class="hidden" onchange="handleImportStsExcel(event)">
               <button type="button" onclick="document.getElementById('sts-excel-input').click()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
                 <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                Impor Nilai Excel
+                Impor Nilai Excel (.xlsx)
               </button>
-              <button type="button" onclick="exportStsScoresCsv()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+              <button type="button" onclick="exportStsScoresXlsx()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                Unduh CSV
+                Unduh Excel (.xlsx)
+              </button>
+              <button type="button" onclick="openStsDeleteModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                Hapus Data
               </button>
               <button type="button" id="btn-save-sts-scores" onclick="saveStsScores()" class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 disabled:opacity-50 rounded-lg shadow-xs transition-all whitespace-nowrap cursor-pointer">
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
@@ -1319,6 +1333,58 @@ $curRaportMeta = $raportMetaMap[$raportSection] ?? $raportMetaMap['nilai'];
   <?php endif; ?>
 </div>
 
+<?php if ($raportSection === 'nilai' && $role === 'guru'): ?>
+  <div id="sts-delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-rose-200 shadow-2xl max-w-md w-full overflow-hidden">
+      <div class="h-1.5 bg-gradient-to-r from-rose-500 to-amber-500"></div>
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Hapus Data Nilai STS</h3>
+            <p class="text-[11px] text-slate-500">Data terhapus diarsipkan ke Sampah &amp; dapat dipulihkan</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeStsDeleteModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tutup modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-rose-300 bg-rose-50/40 cursor-pointer">
+          <input type="radio" name="sts-delete-scope" value="subject" checked class="mt-0.5 accent-rose-600">
+          <div class="text-xs">
+            <div class="font-semibold text-slate-900">Khusus Mata Pelajaran <?= e($selectedSubject) ?> — Kelas <?= e($currentClass['name'] ?? '—') ?></div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Menghapus nilai TP1, TP2, TP3, STS, KKM, dan deskripsi untuk mapel terpilih pada <?= e($selectedAy) ?> · <?= e($selectedSem) ?>.</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-slate-300 cursor-pointer">
+          <input type="radio" name="sts-delete-scope" value="class" class="mt-0.5 accent-rose-600">
+          <div class="text-xs">
+            <div class="font-semibold text-slate-900">Seluruh Mata Pelajaran — Kelas <?= e($currentClass['name'] ?? '—') ?></div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Menghapus semua data nilai STS seluruh mata pelajaran di kelas ini pada <?= e($selectedAy) ?> · <?= e($selectedSem) ?>.</div>
+          </div>
+        </label>
+        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-slate-300 cursor-pointer">
+          <input type="radio" name="sts-delete-scope" value="all" class="mt-0.5 accent-rose-600">
+          <div class="text-xs">
+            <div class="font-semibold text-rose-700">Seluruh Data Nilai STS Semua Kelas</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Mengosongkan seluruh catatan nilai STS di semua kelas, semester, dan mata pelajaran.</div>
+          </div>
+        </label>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeStsDeleteModal()" class="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl cursor-pointer">Batal</button>
+        <button type="button" id="btn-confirm-sts-delete" onclick="confirmStsDelete()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-xl shadow-xs cursor-pointer">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span id="btn-confirm-sts-delete-label">Ya, Hapus Data</span>
+        </button>
+      </div>
+    </div>
+  </div>
+<?php endif; ?>
+
 <?php if ($raportSection === 'cetak'): ?>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
@@ -1386,7 +1452,7 @@ function switchPrintParam(key, val) {
   document.getElementById('sts-filter-form')?.submit();
 }
 
-/* === INPUT NILAI STS LIVE METRICS, IMPORT EXCEL & CSV === */
+/* === INPUT NILAI STS LIVE METRICS, IMPORT EXCEL (.XLSX), EXPORT (.XLSX) & HAPUS DATA === */
 function refreshStsScoreMetrics() {
   const rows = Array.from(document.querySelectorAll('.sts-score-row'));
   if (rows.length === 0) return;
@@ -1444,6 +1510,19 @@ function refreshStsScoreMetrics() {
   }
 }
 
+function updateSubjectProgressCardCount(subjectName, filledCount) {
+  document.querySelectorAll('[data-sts-progress-subject]').forEach((el) => {
+    const subj = el.dataset.stsProgressSubject || '';
+    if (subjectName !== '*' && subj !== subjectName) return;
+    const total = Number(el.dataset.total || STS_CLASS_STUDENT_IDS.length || 0);
+    el.textContent = `${filledCount}/${total} siswa terisi`;
+    if (el.dataset.selected !== '1') {
+      const isComp = total > 0 && filledCount === total;
+      el.className = 'text-[11px] font-mono tabular-nums mt-1 ' + (isComp ? 'text-emerald-700 font-semibold' : 'text-slate-500');
+    }
+  });
+}
+
 function onStsScoreInput() {
   refreshStsScoreMetrics();
 }
@@ -1480,6 +1559,16 @@ async function handleImportStsExcel(ev) {
     SKSD.toast(text, isWarn ? 'warning' : 'success');
   };
 
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (ext !== 'xlsx') {
+    setScoreMsg('Format file harus berupa Excel (.xlsx).', true);
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    setScoreMsg('Ukuran file maksimal 5 MB.', true);
+    return;
+  }
+
   try {
     const rows = await SKSD.readSpreadsheetRows(file);
     const norm = (v) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -1495,16 +1584,16 @@ async function handleImportStsExcel(ev) {
       const t2 = h.findIndex((x) => ['tp2', 'tp 2', 'nilai tp2'].includes(x));
       const t3 = h.findIndex((x) => ['tp3', 'tp 3', 'nilai tp3'].includes(x));
       const sIdx = h.findIndex((x) => ['sts', 'nilai sts'].includes(x));
-      const kIdx = h.findIndex((x) => x === 'kkm');
-      const dIdx = h.findIndex((x) => x.includes('catatan') || x.includes('deskripsi'));
-      if ((nIdx !== -1 || nmIdx !== -1) && (t1 !== -1 || t2 !== -1 || t3 !== -1 || sIdx !== -1)) {
+      const kIdx = h.findIndex((x) => x === 'kkm' || x === 'nilai kkm');
+      const dIdx = h.findIndex((x) => x.includes('catatan') || x.includes('deskripsi') || x.includes('kompetensi'));
+      if ((nIdx !== -1 || nmIdx !== -1) && (t1 !== -1 || t2 !== -1 || t3 !== -1 || kIdx !== -1 || sIdx !== -1 || dIdx !== -1)) {
         headerIdx = i; colNis = nIdx; colName = nmIdx; colTp1 = t1; colTp2 = t2; colTp3 = t3; colSts = sIdx; colKkm = kIdx; colNote = dIdx;
         break;
       }
     }
 
     if (headerIdx === -1) {
-      setScoreMsg('Header kolom tidak dikenali. Pastikan file memiliki kolom NIS / NISN atau Nama Siswa beserta TP1, TP2, TP3, atau STS.', true);
+      setScoreMsg('Header kolom tidak dikenali. Pastikan file .xlsx memiliki kolom NIS / NISN atau Nama Siswa beserta TP1, TP2, TP3, KKM, STS, atau Deskripsi Capaian Kompetensi.', true);
       return;
     }
 
@@ -1530,14 +1619,15 @@ async function handleImportStsExcel(ev) {
       const v3 = colTp3 !== -1 ? parseImportedScoreCell(r[colTp3]) : undefined;
       const vs = colSts !== -1 ? parseImportedScoreCell(r[colSts]) : undefined;
       const vk = colKkm !== -1 ? parseImportedScoreCell(r[colKkm]) : undefined;
-      const vn = colNote !== -1 ? String(r[colNote] ?? '').trim() : '';
+      const vnRaw = colNote !== -1 ? String(r[colNote] ?? '').trim() : '';
+      const vn = vnRaw !== '' && vnRaw !== '-' && vnRaw !== '—' ? vnRaw : '';
 
-      if (v1 !== undefined) tr.querySelector('.s-tp1').value = String(v1);
-      if (v2 !== undefined) tr.querySelector('.s-tp2').value = String(v2);
-      if (v3 !== undefined) tr.querySelector('.s-tp3').value = String(v3);
-      if (vs !== undefined) tr.querySelector('.s-score').value = String(vs);
-      if (vk !== undefined) tr.querySelector('.s-kkm').value = String(vk);
-      if (vn !== '') tr.querySelector('.s-note').value = vn;
+      if (v1 !== undefined && tr.querySelector('.s-tp1')) tr.querySelector('.s-tp1').value = String(v1);
+      if (v2 !== undefined && tr.querySelector('.s-tp2')) tr.querySelector('.s-tp2').value = String(v2);
+      if (v3 !== undefined && tr.querySelector('.s-tp3')) tr.querySelector('.s-tp3').value = String(v3);
+      if (vs !== undefined && tr.querySelector('.s-score')) tr.querySelector('.s-score').value = String(vs);
+      if (vk !== undefined && tr.querySelector('.s-kkm')) tr.querySelector('.s-kkm').value = String(vk);
+      if (vn !== '' && tr.querySelector('.s-note')) tr.querySelector('.s-note').value = vn;
       matched++;
     }
 
@@ -1547,59 +1637,78 @@ async function handleImportStsExcel(ev) {
     }
 
     refreshStsScoreMetrics();
-    setScoreMsg(`Berhasil mengimpor nilai Excel untuk ${matched} siswa${skipped > 0 ? ` (${skipped} baris dilewati)` : ''}. Klik "Simpan Data Nilai STS*" untuk menyimpan.`, false);
+    setScoreMsg(`Berhasil mengimpor nilai Excel (.xlsx) untuk ${matched} siswa${skipped > 0 ? ` (${skipped} baris dilewati)` : ''}. Klik "Simpan Data Nilai STS*" untuk menyimpan.`, false);
   } catch (err) {
-    setScoreMsg('Gagal membaca file Excel. Pastikan file tidak rusak dan berformat .xlsx, .xls, atau .csv.', true);
+    setScoreMsg('Gagal membaca file Excel. Pastikan file tidak rusak dan berformat .xlsx.', true);
   }
 }
 
-function exportStsScoresCsv() {
+function exportStsScoresXlsx() {
   const headers = ['No', 'NIS / NISN', 'Nama Siswa', 'L/P', 'Mata Pelajaran', 'TP1', 'TP2', 'TP3', 'KKM', 'STS', 'Deskripsi Capaian Kompetensi'];
   const visibleRows = Array.from(document.querySelectorAll('.sts-score-row')).filter((r) => !r.classList.contains('hidden'));
+  const toNumOrEmpty = (raw) => {
+    const s = String(raw ?? '').trim();
+    if (s === '') return '';
+    const n = Number(s);
+    return Number.isNaN(n) ? '' : n;
+  };
   const rows = visibleRows.map((r, idx) => [
     idx + 1,
     r.dataset.studentNis || '',
     r.dataset.studentName || '',
     r.dataset.studentGender || 'L',
     STS_META.subject,
-    r.querySelector('.s-tp1')?.value || '',
-    r.querySelector('.s-tp2')?.value || '',
-    r.querySelector('.s-tp3')?.value || '',
-    r.querySelector('.s-kkm')?.value || 75,
-    r.querySelector('.s-score')?.value || '',
+    toNumOrEmpty(r.querySelector('.s-tp1')?.value),
+    toNumOrEmpty(r.querySelector('.s-tp2')?.value),
+    toNumOrEmpty(r.querySelector('.s-tp3')?.value),
+    toNumOrEmpty(r.querySelector('.s-kkm')?.value || 75) || 75,
+    toNumOrEmpty(r.querySelector('.s-score')?.value),
     r.querySelector('.s-note')?.value || '',
   ]);
-  const fname = `Nilai_STS_${STS_META.className}_${STS_META.subject}.csv`.replace(/\s+/g, '_');
-  SKSD.exportCsv(fname, headers, rows);
+  const fname = `Nilai_STS_${STS_META.className}_${STS_META.subject}.xlsx`.replace(/\s+/g, '_');
+  SKSD.exportExcelXlsx(fname, 'Nilai STS', headers, rows, [6, 16, 28, 6, 26, 8, 8, 8, 8, 8, 42]);
 }
 
 async function saveStsScores() {
   const m = document.getElementById('sts-score-msg');
   const btn = document.getElementById('btn-save-sts-scores');
   const lbl = document.getElementById('btn-save-sts-scores-label');
+  const rows = Array.from(document.querySelectorAll('.sts-score-row'));
+  if (!STS_META.classId || !STS_META.subject) {
+    SKSD.toast('Pilih kelas dan mata pelajaran terlebih dahulu.', 'warning');
+    return;
+  }
+  if (rows.length === 0) {
+    SKSD.toast('Tidak ada siswa aktif pada kelas ini untuk disimpan.', 'warning');
+    return;
+  }
   if (btn) btn.disabled = true;
   if (lbl) lbl.textContent = 'Menyimpan...';
   try {
-    const records = Array.from(document.querySelectorAll('.sts-score-row')).map((r) => ({
-      studentId: r.dataset.studentId,
+    const records = rows.map((r) => ({
+      studentId: r.dataset.studentId || '',
       classId: STS_META.classId,
       academicYear: STS_META.academicYear,
       semester: STS_META.semester,
       subject: STS_META.subject,
-      tp1: r.querySelector('.s-tp1').value,
-      tp2: r.querySelector('.s-tp2').value,
-      tp3: r.querySelector('.s-tp3').value,
-      kkm: r.querySelector('.s-kkm').value || 75,
-      score: r.querySelector('.s-score').value,
-      competencyNote: r.querySelector('.s-note').value,
+      tp1: r.querySelector('.s-tp1')?.value ?? '',
+      tp2: r.querySelector('.s-tp2')?.value ?? '',
+      tp3: r.querySelector('.s-tp3')?.value ?? '',
+      kkm: r.querySelector('.s-kkm')?.value || 75,
+      score: r.querySelector('.s-score')?.value ?? '',
+      competencyNote: r.querySelector('.s-note')?.value ?? '',
     }));
     await SKSD.post('sts_scores_save_bulk', { records });
-    document.querySelectorAll('.sts-score-row').forEach((r) => {
+    let filledCount = 0;
+    rows.forEach((r) => {
+      const scVal = r.querySelector('.s-score')?.value ?? '';
+      if (String(scVal).trim() !== '' && !Number.isNaN(Number(scVal))) filledCount++;
       ['.s-tp1', '.s-tp2', '.s-tp3', '.s-kkm', '.s-score', '.s-note'].forEach((cls) => {
         const inp = r.querySelector(cls);
         if (inp) inp.dataset.orig = inp.value;
       });
     });
+    updateSubjectProgressCardCount(STS_META.subject, filledCount);
     refreshStsScoreMetrics();
     const okMsg = `Data Nilai STS (${STS_META.subject}) berhasil disimpan.`;
     if (m) {
@@ -1608,7 +1717,7 @@ async function saveStsScores() {
     }
     SKSD.toast(okMsg, 'success');
   } catch (err) {
-    const errMsg = err.message || 'Gagal menyimpan nilai STS.';
+    const errMsg = (err && err.message) ? err.message : 'Gagal menyimpan nilai STS.';
     if (m) {
       m.textContent = errMsg;
       m.className = 'mx-6 mt-4 text-xs font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3';
@@ -1617,6 +1726,84 @@ async function saveStsScores() {
   } finally {
     if (btn) btn.disabled = false;
     refreshStsScoreMetrics();
+  }
+}
+
+function openStsDeleteModal() {
+  const modal = document.getElementById('sts-delete-modal');
+  if (!modal) return;
+  const firstRadio = modal.querySelector('input[name="sts-delete-scope"][value="subject"]');
+  if (firstRadio) firstRadio.checked = true;
+  modal.classList.remove('hidden');
+  if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+}
+
+function closeStsDeleteModal() {
+  const modal = document.getElementById('sts-delete-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function confirmStsDelete() {
+  const modal = document.getElementById('sts-delete-modal');
+  const scope = modal?.querySelector('input[name="sts-delete-scope"]:checked')?.value || 'subject';
+  const btn = document.getElementById('btn-confirm-sts-delete');
+  const lbl = document.getElementById('btn-confirm-sts-delete-label');
+  const m = document.getElementById('sts-score-msg');
+  if (btn) btn.disabled = true;
+  if (lbl) lbl.textContent = 'Menghapus...';
+  try {
+    const res = await SKSD.post('sts_scores_delete_bulk', {
+      scope,
+      classId: STS_META.classId,
+      academicYear: STS_META.academicYear,
+      semester: STS_META.semester,
+      subject: STS_META.subject,
+    });
+    document.querySelectorAll('.sts-score-row').forEach((r) => {
+      ['.s-tp1', '.s-tp2', '.s-tp3', '.s-score', '.s-note'].forEach((cls) => {
+        const inp = r.querySelector(cls);
+        if (inp) {
+          inp.value = '';
+          inp.dataset.orig = '';
+        }
+      });
+      const kkmInp = r.querySelector('.s-kkm');
+      if (kkmInp) {
+        kkmInp.value = '75';
+        kkmInp.dataset.orig = '75';
+      }
+    });
+    if (scope === 'subject') {
+      updateSubjectProgressCardCount(STS_META.subject, 0);
+    } else {
+      updateSubjectProgressCardCount('*', 0);
+    }
+    refreshStsScoreMetrics();
+    closeStsDeleteModal();
+    const deletedCnt = Number(res?.deletedCount || 0);
+    const scopeText = scope === 'all'
+      ? 'seluruh kelas'
+      : scope === 'class'
+      ? `semua mata pelajaran kelas ${STS_META.className}`
+      : `mata pelajaran ${STS_META.subject} (${STS_META.className})`;
+    const infoMsg = deletedCnt > 0
+      ? `Berhasil menghapus ${deletedCnt} data nilai STS (${scopeText}). Data dipindahkan ke Sampah & dapat dipulihkan.`
+      : `Data nilai STS untuk ${scopeText} berhasil dikosongkan.`;
+    if (m) {
+      m.textContent = infoMsg;
+      m.className = 'mx-6 mt-4 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3';
+    }
+    SKSD.toast(infoMsg, 'success');
+  } catch (err) {
+    const errMsg = (err && err.message) ? err.message : 'Gagal menghapus data nilai STS.';
+    if (m) {
+      m.textContent = errMsg;
+      m.className = 'mx-6 mt-4 text-xs font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3';
+    }
+    SKSD.toast(errMsg, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+    if (lbl) lbl.textContent = 'Ya, Hapus Data';
   }
 }
 

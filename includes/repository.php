@@ -269,7 +269,15 @@ final class SchoolRepository
             }
             if (isset($need['materials']) || isset($need['curhat']) || isset($need['violationRules']) || isset($need['disciplineRecords']) || isset($need['schedules']) || isset($need['journals']) || isset($need['teachingModules'])) {
                 $lr = Database::readJsonShard('learning');
-                if (isset($need['materials'])) $state['materials'] = $lr['materials'] ?? [];
+                if (isset($need['materials'])) {
+                    $state['materials'] = array_map(static function ($m): array {
+                        $arr = is_array($m) ? $m : [];
+                        $targetIds = normalizeMaterialTargetIds($arr['classIds'] ?? null, $arr['classId'] ?? 'ALL');
+                        $arr['classId'] = implode(',', $targetIds);
+                        $arr['classIds'] = $targetIds;
+                        return $arr;
+                    }, is_array($lr['materials'] ?? null) ? $lr['materials'] : []);
+                }
                 if (isset($need['curhat'])) $state['curhat'] = $lr['curhat'] ?? [];
                 if (isset($need['violationRules'])) $state['violationRules'] = $lr['violationRules'] ?? [];
                 if (isset($need['disciplineRecords'])) $state['disciplineRecords'] = $lr['disciplineRecords'] ?? [];
@@ -433,19 +441,23 @@ final class SchoolRepository
         }
 
         if (isset($need['materials'])) {
-            $state['materials'] = self::mapRows($pdo, 'SELECT * FROM `materials` ORDER BY `published_at` DESC, `id` DESC', static fn (array $r): array => [
-                'id' => $r['id'],
-                'title' => $r['title'],
-                'subject' => $r['subject'],
-                'classId' => $r['class_id'],
-                'type' => $r['type'],
-                'summary' => $r['summary'],
-                'content' => $r['content'],
-                'resourceUrl' => $r['resource_url'],
-                'coverImage' => normalizeMediaUrl($r['cover_image'] ?: ''),
-                'authorName' => $r['author_name'],
-                'publishedAt' => $r['published_at'],
-            ]);
+            $state['materials'] = self::mapRows($pdo, 'SELECT * FROM `materials` ORDER BY `published_at` DESC, `id` DESC', static function (array $r): array {
+                $targetIds = normalizeMaterialTargetIds($r['target_class_ids'] ?? null, $r['class_id'] ?? 'ALL');
+                return [
+                    'id' => $r['id'],
+                    'title' => $r['title'],
+                    'subject' => $r['subject'],
+                    'classId' => implode(',', $targetIds),
+                    'classIds' => $targetIds,
+                    'type' => $r['type'],
+                    'summary' => $r['summary'],
+                    'content' => $r['content'],
+                    'resourceUrl' => $r['resource_url'],
+                    'coverImage' => normalizeMediaUrl($r['cover_image'] ?: ''),
+                    'authorName' => $r['author_name'],
+                    'publishedAt' => $r['published_at'],
+                ];
+            });
         }
 
         if (isset($need['curhat'])) {
@@ -520,36 +532,55 @@ final class SchoolRepository
         }
 
         if (isset($need['stsScores'])) {
-            $state['stsScores'] = self::mapRows($pdo, 'SELECT * FROM `sts_scores`', static fn (array $r): array => [
-                'id' => $r['id'],
-                'studentId' => $r['student_id'],
-                'classId' => $r['class_id'],
-                'academicYear' => $r['academic_year'],
-                'semester' => $r['semester'],
-                'subject' => $r['subject'],
-                'tp1' => $r['tp1'] !== null ? (int)$r['tp1'] : null,
-                'tp2' => $r['tp2'] !== null ? (int)$r['tp2'] : null,
-                'tp3' => $r['tp3'] !== null ? (int)$r['tp3'] : null,
-                'kkm' => (int)$r['kkm'],
-                'score' => $r['score'] !== null ? (int)$r['score'] : null,
-                'competencyNote' => $r['competency_note'],
-                'updatedAt' => $r['updated_at'],
-            ]);
+            $state['stsScores'] = self::mapRows($pdo, 'SELECT * FROM `sts_scores`', static function (array $r): array {
+                $classId = (string)($r['class_id'] ?? '');
+                $ay = (string)($r['academic_year'] ?? '');
+                $sem = (string)($r['semester'] ?? '');
+                $subj = (string)($r['subject'] ?? '');
+                $stuId = (string)($r['student_id'] ?? '');
+                $canonicalId = ($classId !== '' && $ay !== '' && $sem !== '' && $subj !== '' && $stuId !== '')
+                    ? "{$classId}__{$ay}__{$sem}__{$subj}__{$stuId}"
+                    : (string)($r['id'] ?? '');
+                return [
+                    'id' => $canonicalId,
+                    'studentId' => $stuId,
+                    'classId' => $classId,
+                    'academicYear' => $ay,
+                    'semester' => $sem,
+                    'subject' => $subj,
+                    'tp1' => $r['tp1'] !== null ? (int)$r['tp1'] : null,
+                    'tp2' => $r['tp2'] !== null ? (int)$r['tp2'] : null,
+                    'tp3' => $r['tp3'] !== null ? (int)$r['tp3'] : null,
+                    'kkm' => (int)$r['kkm'] > 0 ? (int)$r['kkm'] : 75,
+                    'score' => $r['score'] !== null ? (int)$r['score'] : null,
+                    'competencyNote' => $r['competency_note'],
+                    'updatedAt' => $r['updated_at'],
+                ];
+            });
         }
 
         if (isset($need['stsAttendance'])) {
-            $state['stsAttendance'] = self::mapRows($pdo, 'SELECT * FROM `sts_attendance`', static fn (array $r): array => [
-                'id' => $r['id'],
-                'studentId' => $r['student_id'],
-                'classId' => $r['class_id'],
-                'academicYear' => $r['academic_year'],
-                'semester' => $r['semester'],
-                'sakit' => (int)$r['sakit'],
-                'izin' => (int)$r['izin'],
-                'alpha' => (int)$r['alpha'],
-                'homeroomNote' => $r['homeroom_note'],
-                'updatedAt' => $r['updated_at'],
-            ]);
+            $state['stsAttendance'] = self::mapRows($pdo, 'SELECT * FROM `sts_attendance`', static function (array $r): array {
+                $classId = (string)($r['class_id'] ?? '');
+                $ay = (string)($r['academic_year'] ?? '');
+                $sem = (string)($r['semester'] ?? '');
+                $stuId = (string)($r['student_id'] ?? '');
+                $canonicalId = ($classId !== '' && $ay !== '' && $sem !== '' && $stuId !== '')
+                    ? "{$classId}__{$ay}__{$sem}__{$stuId}"
+                    : (string)($r['id'] ?? '');
+                return [
+                    'id' => $canonicalId,
+                    'studentId' => $stuId,
+                    'classId' => $classId,
+                    'academicYear' => $ay,
+                    'semester' => $sem,
+                    'sakit' => (int)$r['sakit'],
+                    'izin' => (int)$r['izin'],
+                    'alpha' => (int)$r['alpha'],
+                    'homeroomNote' => $r['homeroom_note'],
+                    'updatedAt' => $r['updated_at'],
+                ];
+            });
         }
 
         if (isset($need['semesterScores'])) {

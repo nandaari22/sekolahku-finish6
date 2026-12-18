@@ -534,6 +534,41 @@ final class Database
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
         );
 
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS `sts_scores` (
+                `id` varchar(191) NOT NULL,
+                `student_id` varchar(64) NOT NULL,
+                `class_id` varchar(64) NOT NULL,
+                `academic_year` varchar(32) NOT NULL,
+                `semester` varchar(64) NOT NULL,
+                `subject` varchar(191) NOT NULL,
+                `tp1` int(11) DEFAULT NULL,
+                `tp2` int(11) DEFAULT NULL,
+                `tp3` int(11) DEFAULT NULL,
+                `kkm` int(11) NOT NULL DEFAULT 75,
+                `score` int(11) DEFAULT NULL,
+                `competency_note` text DEFAULT NULL,
+                `updated_at` datetime DEFAULT NULL,
+                PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+        );
+
+        $pdo->exec(
+            'CREATE TABLE IF NOT EXISTS `sts_attendance` (
+                `id` varchar(191) NOT NULL,
+                `student_id` varchar(64) NOT NULL,
+                `class_id` varchar(64) NOT NULL,
+                `academic_year` varchar(32) NOT NULL,
+                `semester` varchar(64) NOT NULL,
+                `sakit` int(11) NOT NULL DEFAULT 0,
+                `izin` int(11) NOT NULL DEFAULT 0,
+                `alpha` int(11) NOT NULL DEFAULT 0,
+                `homeroom_note` text DEFAULT NULL,
+                `updated_at` datetime DEFAULT NULL,
+                PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+        );
+
         $schemaChecks = [
             'users' => [
                 'student_id' => 'varchar(64) DEFAULT NULL',
@@ -559,6 +594,7 @@ final class Database
             ],
             'materials' => [
                 'cover_image' => 'text DEFAULT NULL',
+                'target_class_ids' => 'text DEFAULT NULL',
             ],
             'tka_scores' => [
                 'custom_scores_json' => 'longtext DEFAULT NULL',
@@ -594,6 +630,29 @@ final class Database
                 }
             } catch (Throwable $e) {
                 // Jangan hentikan booting bila hak ALTER terbatas
+            }
+        }
+
+        // Pastikan kolom id/subject pada tabel STS cukup panjang untuk key gabungan ({classId}__{ay}__{sem}__{subject}__{studentId})
+        foreach ([
+            'sts_scores' => ['id' => 191, 'subject' => 191],
+            'sts_attendance' => ['id' => 191],
+            'materials' => ['class_id' => 255],
+        ] as $stsTable => $widenCols) {
+            try {
+                $cStmt = $pdo->query("SHOW COLUMNS FROM `{$stsTable}`");
+                if (!$cStmt) continue;
+                while ($row = $cStmt->fetch(PDO::FETCH_ASSOC)) {
+                    $field = (string)($row['Field'] ?? '');
+                    if (!isset($widenCols[$field])) continue;
+                    $type = (string)($row['Type'] ?? '');
+                    if (preg_match('/varchar\((\d+)\)/i', $type, $m) && (int)$m[1] < $widenCols[$field]) {
+                        $pdo->exec("ALTER TABLE `{$stsTable}` MODIFY COLUMN `{$field}` varchar({$widenCols[$field]}) NOT NULL");
+                    }
+                }
+                $cStmt->closeCursor();
+            } catch (Throwable $e) {
+                // Abaikan jika hak ALTER TABLE dibatasi hosting; fallback hash diterapkan saat simpan
             }
         }
 

@@ -807,6 +807,53 @@ function getGradeLevelOptions(array $classes): array
     return $list;
 }
 
+function normalizeMaterialTargetIds($rawClassIds, $rawClassId = 'ALL'): array
+{
+    $list = [];
+    $pushToken = static function ($val) use (&$list): void {
+        if (is_array($val)) {
+            foreach ($val as $item) {
+                $t = trim((string)$item);
+                if ($t !== '') {
+                    $list[] = $t;
+                }
+            }
+            return;
+        }
+        $s = trim((string)$val);
+        if ($s === '') {
+            return;
+        }
+        if (str_starts_with($s, '[')) {
+            $decoded = json_decode($s, true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $item) {
+                    $t = trim((string)$item);
+                    if ($t !== '') {
+                        $list[] = $t;
+                    }
+                }
+                return;
+            }
+        }
+        foreach (explode(',', $s) as $part) {
+            $t = trim($part);
+            if ($t !== '') {
+                $list[] = $t;
+            }
+        }
+    };
+    $pushToken($rawClassIds);
+    if (count($list) === 0) {
+        $pushToken($rawClassId);
+    }
+    $unique = array_values(array_unique($list));
+    if (count($unique) === 0 || in_array('ALL', $unique, true)) {
+        return ['ALL'];
+    }
+    return $unique;
+}
+
 function calcAverage(array $values): ?float
 {
     $valid = array_values(array_filter($values, static fn ($v): bool => is_int($v) || is_float($v)));

@@ -157,7 +157,8 @@ export interface MaterialItem {
   id: string;
   title: string;
   subject: string;
-  classId: string; // 'ALL' or specific classId
+  classId: string; // 'ALL', single classId, or comma-separated classIds
+  classIds?: string[]; // ['ALL'] or multiple target class IDs
   type: MaterialType;
   summary: string;
   content: string;
@@ -685,7 +686,8 @@ export type TrashEntityType =
   | 'journal'
   | 'teaching_module'
   | 'tka_scores_bulk'
-  | 'semester_scores_bulk';
+  | 'semester_scores_bulk'
+  | 'sts_scores_bulk';
 
 export interface DeletedArchiveItem {
   id: string;

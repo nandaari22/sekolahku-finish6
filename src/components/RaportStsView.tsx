@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  AlertTriangle,
   Bold,
   CheckCircle2,
   ChevronDown,
@@ -19,6 +20,7 @@ import {
   Settings2,
   SlidersHorizontal,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
@@ -206,6 +208,9 @@ export function RaportStsView({
   const [scoreSaving, setScoreSaving] = useState(false);
   const [scoreNotice, setScoreNotice] = useState('');
   const [scoreNoticeTone, setScoreNoticeTone] = useState<'success' | 'warning'>('success');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteScope, setDeleteScope] = useState<'subject' | 'class' | 'all'>('subject');
+  const [deletingScores, setDeletingScores] = useState(false);
 
   const [attendanceDrafts, setAttendanceDrafts] = useState<Record<string, StsAttendanceRecord>>({});
   const [attendanceDirty, setAttendanceDirty] = useState(false);
@@ -585,9 +590,9 @@ export function RaportStsView({
     if (!file) return;
 
     const ext = file.name.split('.').pop()?.toLowerCase() || '';
-    if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+    if (ext !== 'xlsx') {
       setScoreNoticeTone('warning');
-      setScoreNotice('Format file harus berupa Excel (.xlsx, .xls) atau CSV (.csv).');
+      setScoreNotice('Format file harus berupa Excel (.xlsx).');
       return;
     }
 
@@ -776,13 +781,13 @@ export function RaportStsView({
 
       setScoreNoticeTone('success');
       setScoreNotice(
-        `Berhasil mengimpor nilai Excel untuk ${matchedCount} siswa${
+        `Berhasil mengimpor nilai Excel (.xlsx) untuk ${matchedCount} siswa${
           unmatchedCount > 0 ? ` (${unmatchedCount} baris dilewati)` : ''
-        }. Klik "Simpan Data Nilai STS" untuk menyimpan.`
+        }. Klik "Simpan Data Nilai STS*" untuk menyimpan.`
       );
     } catch {
       setScoreNoticeTone('warning');
-      setScoreNotice('Gagal membaca file Excel. Pastikan file tidak rusak dan berformat .xlsx, .xls, atau .csv.');
+      setScoreNotice('Gagal membaca file Excel. Pastikan file tidak rusak dan berformat .xlsx.');
     }
   }
 
@@ -799,12 +804,15 @@ export function RaportStsView({
       await onRefresh();
       setScoreNoticeTone('success');
       setScoreNotice(`Data Nilai STS (${selectedSubject}) berhasil disimpan.`);
+    } catch (err) {
+      setScoreNoticeTone('warning');
+      setScoreNotice(err instanceof Error ? err.message : 'Gagal menyimpan data Nilai STS.');
     } finally {
       setScoreSaving(false);
     }
   }
 
-  function handleExportScoresCsv() {
+  function handleExportScoresXlsx() {
     const headers = [
       'No',
       'NIS / NISN',
@@ -818,32 +826,73 @@ export function RaportStsView({
       'STS',
       'Deskripsi Capaian Kompetensi',
     ];
-    const rows = [
-      headers.join(','),
-      ...filteredStudents.map((stu, idx) => {
-        const rec = scoreDrafts[stu.id];
-        return [
-          idx + 1,
-          stu.nis,
-          `"${stu.name.replace(/"/g, '""')}"`,
-          stu.gender,
-          `"${selectedSubject.replace(/"/g, '""')}"`,
-          rec?.tp1 ?? '',
-          rec?.tp2 ?? '',
-          rec?.tp3 ?? '',
-          rec?.kkm && rec.kkm > 0 ? rec.kkm : 75,
-          rec?.score ?? '',
-          `"${(rec?.competencyNote ?? '').replace(/"/g, '""')}"`,
-        ].join(',');
-      }),
+    const rows = filteredStudents.map((stu, idx) => {
+      const rec = scoreDrafts[stu.id];
+      return [
+        idx + 1,
+        stu.nis,
+        stu.name,
+        stu.gender,
+        selectedSubject,
+        rec?.tp1 !== null && rec?.tp1 !== undefined ? rec.tp1 : '',
+        rec?.tp2 !== null && rec?.tp2 !== undefined ? rec.tp2 : '',
+        rec?.tp3 !== null && rec?.tp3 !== undefined ? rec.tp3 : '',
+        rec?.kkm && rec.kkm > 0 ? rec.kkm : 75,
+        rec?.score !== null && rec?.score !== undefined ? rec.score : '',
+        rec?.competencyNote ?? '',
+      ];
+    });
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    ws['!cols'] = [
+      { wch: 6 },
+      { wch: 16 },
+      { wch: 28 },
+      { wch: 6 },
+      { wch: 26 },
+      { wch: 8 },
+      { wch: 8 },
+      { wch: 8 },
+      { wch: 8 },
+      { wch: 8 },
+      { wch: 42 },
     ];
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Nilai_STS_${currentClass?.name || 'Kelas'}_${selectedSubject}.csv`.replace(/\s+/g, '_');
-    a.click();
-    URL.revokeObjectURL(url);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Nilai STS');
+    const fname = `Nilai_STS_${currentClass?.name || 'Kelas'}_${selectedSubject}.xlsx`.replace(/\s+/g, '_');
+    XLSX.writeFile(wb, fname);
+  }
+
+  async function handleConfirmDeleteScores() {
+    setDeletingScores(true);
+    setScoreNotice('');
+    try {
+      const res = await api.deleteStsScoresBulk({
+        scope: deleteScope,
+        classId: selectedClassId,
+        academicYear: selectedAcademicYear,
+        semester: selectedSemester,
+        subject: selectedSubject,
+      });
+      await onRefresh();
+      setShowDeleteModal(false);
+      const scopeText =
+        deleteScope === 'all'
+          ? 'seluruh kelas'
+          : deleteScope === 'class'
+          ? `semua mata pelajaran kelas ${currentClass?.name || ''}`
+          : `mata pelajaran ${selectedSubject} (${currentClass?.name || ''})`;
+      setScoreNoticeTone('success');
+      setScoreNotice(
+        res.deletedCount > 0
+          ? `Berhasil menghapus ${res.deletedCount} data nilai STS (${scopeText}). Data dipindahkan ke Sampah & dapat dipulihkan.`
+          : `Data nilai STS untuk ${scopeText} berhasil dikosongkan.`
+      );
+    } catch (err) {
+      setScoreNoticeTone('warning');
+      setScoreNotice(err instanceof Error ? err.message : 'Gagal menghapus data nilai STS.');
+    } finally {
+      setDeletingScores(false);
+    }
   }
 
   function updateAttendanceField(
@@ -1421,7 +1470,7 @@ export function RaportStsView({
                   )}
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Isi atau ubah nilai TP1, TP2, TP3, KKM, STS, dan Deskripsi Capaian Kompetensi secara langsung di tabel atau impor nilai menggunakan file Excel (.xlsx / .xls / .csv).
+                  Isi atau ubah nilai TP1, TP2, TP3, KKM, STS, dan Deskripsi Capaian Kompetensi secara langsung di tabel atau impor nilai menggunakan file Excel (.xlsx).
                 </p>
               </div>
 
@@ -1443,9 +1492,9 @@ export function RaportStsView({
                       <input
                         ref={excelInputRef}
                         type="file"
-                        accept=".xlsx,.xls,.csv"
+                        accept=".xlsx"
                         onChange={handleImportExcel}
-                        aria-label="Pilih file Excel nilai STS"
+                        aria-label="Pilih file Excel (.xlsx) nilai STS"
                         className="hidden"
                       />
                       <button
@@ -1454,32 +1503,45 @@ export function RaportStsView({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                       >
                         <FileSpreadsheet className="w-3.5 h-3.5" />
-                        Impor Nilai Excel
+                        Impor Nilai Excel (.xlsx)
                       </button>
                     </>
                   )}
                   <button
                     type="button"
-                    onClick={handleExportScoresCsv}
+                    onClick={handleExportScoresXlsx}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    Unduh CSV
+                    Unduh Excel (.xlsx)
                   </button>
                   {role === 'guru' && (
-                    <button
-                      type="button"
-                      onClick={handleSaveScores}
-                      disabled={scoreSaving}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 disabled:opacity-50 rounded-lg shadow-xs transition-all whitespace-nowrap cursor-pointer"
-                    >
-                      <Save className="w-3.5 h-3.5" />
-                      {scoreSaving
-                        ? 'Menyimpan...'
-                        : hasUnsavedScoreChanges
-                        ? 'Simpan Data Nilai STS*'
-                        : 'Simpan Data Nilai STS'}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteScope('subject');
+                          setShowDeleteModal(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Hapus Data
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSaveScores}
+                        disabled={scoreSaving}
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 disabled:opacity-50 rounded-lg shadow-xs transition-all whitespace-nowrap cursor-pointer"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        {scoreSaving
+                          ? 'Menyimpan...'
+                          : hasUnsavedScoreChanges
+                          ? 'Simpan Data Nilai STS*'
+                          : 'Simpan Data Nilai STS'}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -3444,6 +3506,111 @@ export function RaportStsView({
               })}
             </div>
           )}
+        </div>
+      )}
+      {showDeleteModal && role === 'guru' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl border border-rose-200 shadow-2xl max-w-md w-full overflow-hidden">
+            <div className="h-1.5 bg-gradient-to-r from-rose-500 to-amber-500" />
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Hapus Data Nilai STS</h3>
+                  <p className="text-[11px] text-slate-500">
+                    Data terhapus diarsipkan ke Sampah &amp; dapat dipulihkan
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !deletingScores && setShowDeleteModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+                aria-label="Tutup modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-rose-300 bg-rose-50/40 cursor-pointer">
+                <input
+                  type="radio"
+                  name="react-sts-delete-scope"
+                  value="subject"
+                  checked={deleteScope === 'subject'}
+                  onChange={() => setDeleteScope('subject')}
+                  className="mt-0.5 accent-rose-600"
+                />
+                <div className="text-xs">
+                  <div className="font-semibold text-slate-900">
+                    Khusus Mata Pelajaran {selectedSubject} — Kelas {currentClass?.name || '—'}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    Menghapus nilai TP1, TP2, TP3, STS, KKM, dan deskripsi untuk mapel terpilih pada{' '}
+                    {selectedAcademicYear} · {selectedSemester}.
+                  </div>
+                </div>
+              </label>
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-slate-300 cursor-pointer">
+                <input
+                  type="radio"
+                  name="react-sts-delete-scope"
+                  value="class"
+                  checked={deleteScope === 'class'}
+                  onChange={() => setDeleteScope('class')}
+                  className="mt-0.5 accent-rose-600"
+                />
+                <div className="text-xs">
+                  <div className="font-semibold text-slate-900">
+                    Seluruh Mata Pelajaran — Kelas {currentClass?.name || '—'}
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    Menghapus semua data nilai STS seluruh mata pelajaran di kelas ini pada{' '}
+                    {selectedAcademicYear} · {selectedSemester}.
+                  </div>
+                </div>
+              </label>
+              <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 hover:border-slate-300 cursor-pointer">
+                <input
+                  type="radio"
+                  name="react-sts-delete-scope"
+                  value="all"
+                  checked={deleteScope === 'all'}
+                  onChange={() => setDeleteScope('all')}
+                  className="mt-0.5 accent-rose-600"
+                />
+                <div className="text-xs">
+                  <div className="font-semibold text-rose-700">
+                    Seluruh Data Nilai STS Semua Kelas
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    Mengosongkan seluruh catatan nilai STS di semua kelas, semester, dan mata pelajaran.
+                  </div>
+                </div>
+              </label>
+            </div>
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingScores}
+                onClick={() => setShowDeleteModal(false)}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-xl cursor-pointer disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deletingScores}
+                onClick={handleConfirmDeleteScores}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-xl shadow-xs cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {deletingScores ? 'Menghapus...' : 'Ya, Hapus Data'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

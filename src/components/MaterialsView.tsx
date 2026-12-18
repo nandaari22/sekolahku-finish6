@@ -122,6 +122,67 @@ function matchesSection(item: MaterialItem, section: MaterialsSection): boolean 
   );
 }
 
+function getGradeRank(lvl: string): number {
+  const upper = lvl.toUpperCase();
+  const romanMatch = upper.match(/\b(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)\b/);
+  if (romanMatch) {
+    const map: Record<string, number> = {
+      I: 1,
+      II: 2,
+      III: 3,
+      IV: 4,
+      V: 5,
+      VI: 6,
+      VII: 7,
+      VIII: 8,
+      IX: 9,
+      X: 10,
+      XI: 11,
+      XII: 12,
+    };
+    return map[romanMatch[1]] ?? 99;
+  }
+  const numMatch = upper.match(/\d+/);
+  if (numMatch) {
+    return parseInt(numMatch[0], 10);
+  }
+  return 999;
+}
+
+function normalizeMaterialTargetIds(rawClassIds?: string[], rawClassId?: string): string[] {
+  const list: string[] = [];
+  if (Array.isArray(rawClassIds)) {
+    for (const token of rawClassIds) {
+      const t = String(token || '').trim();
+      if (t) list.push(t);
+    }
+  }
+  if (list.length === 0 && rawClassId) {
+    for (const part of String(rawClassId).split(',')) {
+      const t = part.trim();
+      if (t) list.push(t);
+    }
+  }
+  const unique = Array.from(new Set(list));
+  if (unique.length === 0 || unique.includes('ALL')) {
+    return ['ALL'];
+  }
+  return unique;
+}
+
+function formatMaterialClassNames(
+  targetIds: string[],
+  classById: Map<string, ClassRoom>
+): string {
+  if (targetIds.length === 0 || targetIds.includes('ALL')) {
+    return 'Semua Kelas';
+  }
+  const names = targetIds
+    .map((id) => classById.get(id)?.name || '')
+    .filter(Boolean);
+  return names.length > 0 ? names.join(', ') : 'Kelas';
+}
+
 const SECTION_CONFIG: Record<
   MaterialsSection,
   {
@@ -334,6 +395,30 @@ export function MaterialsView({
   );
   const lockClassSelection = Boolean(lockSelection && lockedClassObj);
 
+  const classById = useMemo(() => {
+    const map = new Map<string, ClassRoom>();
+    for (const c of classes) {
+      map.set(c.id, c);
+    }
+    return map;
+  }, [classes]);
+
+  const gradeLevelOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of classes) {
+      const lvl = (c.gradeLevel || '').trim() || 'Lainnya';
+      set.add(lvl);
+    }
+    return Array.from(set).sort(
+      (a, b) => getGradeRank(a) - getGradeRank(b) || a.localeCompare(b)
+    );
+  }, [classes]);
+
+  const lockedGradeLevel = lockedClassObj
+    ? (lockedClassObj.gradeLevel || '').trim() || 'Lainnya'
+    : 'ALL';
+
+  const [gradeFilter, setGradeFilter] = useState(lockClassSelection ? lockedGradeLevel : 'ALL');
   const [classFilter, setClassFilter] = useState(lockedClassObj ? lockedClassObj.id : 'ALL');
   const [subjectFilter, setSubjectFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -355,7 +440,8 @@ export function MaterialsView({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState(availableSubjects[0] || 'Matematika');
-  const [classId, setClassId] = useState('ALL');
+  const [formGradeFilter, setFormGradeFilter] = useState('ALL');
+  const [selectedClassIds, setSelectedClassIds] = useState<string[]>(['ALL']);
   const [type, setType] = useState<MaterialType>(defaultTypeForSection(section));
   const [summary, setSummary] = useState('');
   const [content, setContent] = useState('');
@@ -391,17 +477,58 @@ export function MaterialsView({
     setSubject(availableSubjects[0] || 'Matematika');
   }, [section, availableSubjects]);
 
-  const effectiveClassFilter = lockClassSelection && lockedClassObj ? lockedClassObj.id : classFilter;
-  const effectiveFormClassId = lockClassSelection && lockedClassObj ? lockedClassObj.id : classId;
+  const effectiveGradeFilter = lockClassSelection ? lockedGradeLevel : gradeFilter;
+  const visibleFilterClasses = useMemo(() => {
+    if (effectiveGradeFilter === 'ALL') return classes;
+    return classes.filter(
+      (c) => ((c.gradeLevel || '').trim() || 'Lainnya') === effectiveGradeFilter
+    );
+  }, [classes, effectiveGradeFilter]);
+
+  const effectiveClassFilter = useMemo(() => {
+    if (lockClassSelection && lockedClassObj) return lockedClassObj.id;
+    if (classFilter === 'ALL') return 'ALL';
+    if (
+      effectiveGradeFilter !== 'ALL' &&
+      !visibleFilterClasses.some((c) => c.id === classFilter)
+    ) {
+      return 'ALL';
+    }
+    return classFilter;
+  }, [lockClassSelection, lockedClassObj, classFilter, effectiveGradeFilter, visibleFilterClasses]);
+
+  const visibleFormClasses = useMemo(() => {
+    if (formGradeFilter === 'ALL') return classes;
+    return classes.filter(
+      (c) => ((c.gradeLevel || '').trim() || 'Lainnya') === formGradeFilter
+    );
+  }, [classes, formGradeFilter]);
+
+  const effectiveFormClassIds = useMemo(
+    () =>
+      lockClassSelection && lockedClassObj
+        ? [lockedClassObj.id]
+        : normalizeMaterialTargetIds(selectedClassIds),
+    [lockClassSelection, lockedClassObj, selectedClassIds]
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return materials.filter((m) => {
       if (!matchesSection(m, section)) return false;
+      const targetIds = normalizeMaterialTargetIds(m.classIds, m.classId);
+      const isAllTargets = targetIds.includes('ALL');
+      const matchGrade =
+        effectiveGradeFilter === 'ALL' ||
+        isAllTargets ||
+        targetIds.some((tid) => {
+          const cls = classById.get(tid);
+          return cls && ((cls.gradeLevel || '').trim() || 'Lainnya') === effectiveGradeFilter;
+        });
       const matchClass =
         effectiveClassFilter === 'ALL' ||
-        m.classId === 'ALL' ||
-        m.classId === effectiveClassFilter;
+        isAllTargets ||
+        targetIds.includes(effectiveClassFilter);
       const matchSubject = subjectFilter === 'ALL' || m.subject === subjectFilter;
       const matchSearch =
         !q ||
@@ -409,15 +536,36 @@ export function MaterialsView({
         m.summary.toLowerCase().includes(q) ||
         m.subject.toLowerCase().includes(q) ||
         (m.resourceUrl || '').toLowerCase().includes(q);
-      return matchClass && matchSubject && matchSearch;
+      return matchGrade && matchClass && matchSubject && matchSearch;
     });
-  }, [materials, section, effectiveClassFilter, subjectFilter, search]);
+  }, [
+    materials,
+    section,
+    effectiveGradeFilter,
+    effectiveClassFilter,
+    classById,
+    subjectFilter,
+    search,
+  ]);
+
+  function handleGradeFilterChange(nextGrade: string) {
+    setGradeFilter(nextGrade);
+    if (nextGrade !== 'ALL' && classFilter !== 'ALL') {
+      const stillValid = classes.some(
+        (c) => c.id === classFilter && ((c.gradeLevel || '').trim() || 'Lainnya') === nextGrade
+      );
+      if (!stillValid) {
+        setClassFilter('ALL');
+      }
+    }
+  }
 
   function openNewForm() {
     setEditingId(null);
     setTitle('');
     setSubject(availableSubjects[0] || 'Matematika');
-    setClassId(lockedClassObj ? lockedClassObj.id : 'ALL');
+    setFormGradeFilter(lockClassSelection ? lockedGradeLevel : 'ALL');
+    setSelectedClassIds(lockedClassObj ? [lockedClassObj.id] : ['ALL']);
     setType(defaultTypeForSection(section));
     setSummary('');
     setContent('');
@@ -429,10 +577,12 @@ export function MaterialsView({
   }
 
   function openEditForm(item: MaterialItem) {
+    const targetIds = normalizeMaterialTargetIds(item.classIds, item.classId);
     setEditingId(item.id);
     setTitle(item.title);
     setSubject(item.subject || availableSubjects[0] || 'Matematika');
-    setClassId(item.classId || 'ALL');
+    setFormGradeFilter(lockClassSelection ? lockedGradeLevel : 'ALL');
+    setSelectedClassIds(lockedClassObj ? [lockedClassObj.id] : targetIds);
     setType(item.type || defaultTypeForSection(section));
     setSummary(item.summary || '');
     setContent(item.content || '');
@@ -441,6 +591,34 @@ export function MaterialsView({
     setAuthorName(item.authorName || 'Guru Mata Pelajaran');
     setFormError('');
     setShowForm(true);
+  }
+
+  function handleToggleAllTargets() {
+    if (lockClassSelection) return;
+    setSelectedClassIds((prev) => (prev.includes('ALL') ? [] : ['ALL']));
+  }
+
+  function handleToggleTargetClass(targetId: string) {
+    if (lockClassSelection) return;
+    setSelectedClassIds((prev) => {
+      const withoutAll = prev.filter((id) => id !== 'ALL');
+      if (withoutAll.includes(targetId)) {
+        return withoutAll.filter((id) => id !== targetId);
+      }
+      return [...withoutAll, targetId];
+    });
+  }
+
+  function handleToggleVisibleGradeClasses() {
+    if (lockClassSelection || visibleFormClasses.length === 0) return;
+    const visibleIds = visibleFormClasses.map((c) => c.id);
+    const currentSpecific = selectedClassIds.filter((id) => id !== 'ALL');
+    const allVisibleChecked = visibleIds.every((id) => currentSpecific.includes(id));
+    if (allVisibleChecked) {
+      setSelectedClassIds(currentSpecific.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setSelectedClassIds(Array.from(new Set([...currentSpecific, ...visibleIds])));
+    }
   }
 
   async function loadMediaLibrary() {
@@ -530,6 +708,15 @@ export function MaterialsView({
       return;
     }
 
+    if (!lockClassSelection && selectedClassIds.length === 0) {
+      setFormError('Pilih minimal satu kelas tujuan atau pilih Semua Kelas.');
+      return;
+    }
+
+    const finalTargetIds = lockClassSelection
+      ? effectiveFormClassIds
+      : normalizeMaterialTargetIds(selectedClassIds);
+
     const effectiveType =
       section === 'materi'
         ? GENERAL_MATERIAL_TYPES.includes(type)
@@ -542,7 +729,8 @@ export function MaterialsView({
       const payload = {
         title: title.trim(),
         subject,
-        classId: effectiveFormClassId,
+        classId: finalTargetIds.join(','),
+        classIds: finalTargetIds,
         type: effectiveType,
         summary: summary.trim(),
         content: content.trim(),
@@ -698,6 +886,20 @@ export function MaterialsView({
         className={`bg-white border ${cfg.filterBorderClass} rounded-xl p-2.5 sm:px-3.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 shadow-xs`}
       >
         <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={effectiveGradeFilter}
+            disabled={lockClassSelection}
+            onChange={(e) => handleGradeFilterChange(e.target.value)}
+            aria-label="Filter Tingkat Kelas Materi"
+            className={`px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-700 disabled:bg-slate-100 disabled:text-slate-600 disabled:opacity-80 focus:outline-none focus:ring-2 ${cfg.ringClass}`}
+          >
+            {!lockClassSelection && <option value="ALL">Semua Tingkat</option>}
+            {gradeLevelOptions.map((lvl) => (
+              <option key={lvl} value={lvl}>
+                Tingkat {lvl}
+              </option>
+            ))}
+          </select>
           <div className="inline-flex items-center gap-1.5">
             <select
               value={effectiveClassFilter}
@@ -707,7 +909,7 @@ export function MaterialsView({
               className={`px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-700 disabled:bg-slate-100 disabled:text-slate-600 disabled:opacity-80 focus:outline-none focus:ring-2 ${cfg.ringClass}`}
             >
               {!lockClassSelection && <option value="ALL">Semua Kelas</option>}
-              {classes.map((c) => (
+              {visibleFilterClasses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
@@ -807,39 +1009,6 @@ export function MaterialsView({
                   ))}
                 </select>
               </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span>Target Kelas</span>
-                    {lockClassSelection && (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">
-                        <Lock className="w-2.5 h-2.5" />
-                        Terkunci
-                      </span>
-                    )}
-                  </span>
-                </label>
-                <select
-                  value={effectiveFormClassId}
-                  disabled={lockClassSelection}
-                  onChange={(e) => setClassId(e.target.value)}
-                  className={`w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white disabled:bg-slate-100 disabled:text-slate-600 disabled:opacity-80 disabled:cursor-not-allowed focus:outline-none focus:ring-2 ${cfg.ringClass}`}
-                >
-                  {lockClassSelection && lockedClassObj ? (
-                    <option value={lockedClassObj.id}>{lockedClassObj.name}</option>
-                  ) : (
-                    <>
-                      <option value="ALL">Semua Kelas</option>
-                      {classes.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </>
-                  )}
-                </select>
-              </div>
-
               {section === 'materi' ? (
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 mb-1">
@@ -879,7 +1048,7 @@ export function MaterialsView({
                 />
               </div>
 
-              <div className="md:col-span-2">
+              <div className="md:col-span-2 lg:col-span-3">
                 <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                   {cfg.urlLabel}
                 </label>
@@ -891,6 +1060,119 @@ export function MaterialsView({
                   onChange={(e) => setResourceUrl(e.target.value)}
                   className={`w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 ${cfg.ringClass}`}
                 />
+              </div>
+
+              <div className="md:col-span-2 lg:col-span-4 p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-semibold text-slate-800">
+                      Target Kelas (Bisa Pilih Lebih dari Satu)
+                    </span>
+                    {lockClassSelection && lockedClassObj ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                        <Lock className="w-2.5 h-2.5" />
+                        Terkunci: {lockedClassObj.name}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">
+                        {selectedClassIds.includes('ALL')
+                          ? 'Semua Kelas'
+                          : selectedClassIds.length === 0
+                            ? 'Belum ada kelas dipilih'
+                            : `${selectedClassIds.length} Kelas dipilih`}
+                      </span>
+                    )}
+                  </div>
+
+                  {!lockClassSelection && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={formGradeFilter}
+                        onChange={(e) => setFormGradeFilter(e.target.value)}
+                        aria-label="Filter Tingkat Target Kelas"
+                        className={`px-2.5 py-1 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 ${cfg.ringClass}`}
+                      >
+                        <option value="ALL">Semua Tingkat</option>
+                        {gradeLevelOptions.map((lvl) => (
+                          <option key={lvl} value={lvl}>
+                            Tingkat {lvl}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={handleToggleVisibleGradeClasses}
+                        className="px-2.5 py-1 text-[11px] font-semibold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-lg transition-colors cursor-pointer"
+                      >
+                        {formGradeFilter === 'ALL'
+                          ? 'Pilih Semua Kelas'
+                          : `Pilih Semua Tingkat ${formGradeFilter}`}
+                      </button>
+                      {selectedClassIds.length > 0 && !selectedClassIds.includes('ALL') && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedClassIds([])}
+                          className="px-2 py-1 text-[11px] font-medium text-slate-600 hover:text-rose-700 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {!lockClassSelection && (
+                  <>
+                    <div className="flex flex-wrap gap-1.5">
+                      <label
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                          selectedClassIds.includes('ALL')
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-300'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedClassIds.includes('ALL')}
+                          onChange={handleToggleAllTargets}
+                          className="sr-only"
+                        />
+                        <span>Semua Kelas</span>
+                      </label>
+
+                      {visibleFormClasses.map((c) => {
+                        const checked =
+                          !selectedClassIds.includes('ALL') && selectedClassIds.includes(c.id);
+                        return (
+                          <label
+                            key={c.id}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                              checked
+                                ? 'bg-indigo-50 text-indigo-800 border-indigo-400 font-semibold'
+                                : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => handleToggleTargetClass(c.id)}
+                              className="w-3.5 h-3.5 accent-indigo-600 rounded cursor-pointer"
+                            />
+                            <span>{c.name}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {!selectedClassIds.includes('ALL') && selectedClassIds.length > 0 && (
+                      <div className="text-[11px] text-slate-600">
+                        Dipilih:{' '}
+                        <span className="font-semibold text-slate-800">
+                          {formatMaterialClassNames(selectedClassIds, classById)}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             </div>
 
@@ -1005,10 +1287,8 @@ export function MaterialsView({
       {/* Grid Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
         {filtered.map((item) => {
-          const targetClassName =
-            item.classId === 'ALL'
-              ? 'Semua Kelas'
-              : classes.find((c) => c.id === item.classId)?.name || 'Kelas';
+          const itemTargetIds = normalizeMaterialTargetIds(item.classIds, item.classId);
+          const targetClassName = formatMaterialClassNames(itemTargetIds, classById);
           const isCompleted = Boolean(completedIds[item.id]);
           const safeUrl = getSafeHttpUrl(item.resourceUrl);
           const ytId = section === 'video' ? extractYoutubeId(item.resourceUrl) : null;
@@ -1192,9 +1472,13 @@ export function MaterialsView({
                     {selectedMaterial.subject}
                   </span>{' '}
                   ·{' '}
-                  {selectedMaterial.classId === 'ALL'
-                    ? 'Semua Kelas'
-                    : classes.find((c) => c.id === selectedMaterial.classId)?.name || 'Kelas'}{' '}
+                  {formatMaterialClassNames(
+                    normalizeMaterialTargetIds(
+                      selectedMaterial.classIds,
+                      selectedMaterial.classId
+                    ),
+                    classById
+                  )}{' '}
                   · {selectedMaterial.type} · {selectedMaterial.publishedAt}
                 </div>
                 <h3 className="text-base font-bold text-slate-900 leading-snug">{selectedMaterial.title}</h3>

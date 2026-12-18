@@ -163,7 +163,8 @@ CREATE TABLE `materials` (
   `id` varchar(64) NOT NULL,
   `title` varchar(255) NOT NULL,
   `subject` varchar(128) NOT NULL,
-  `class_id` varchar(64) NOT NULL,
+  `class_id` varchar(255) NOT NULL,
+  `target_class_ids` text DEFAULT NULL,
   `type` varchar(64) NOT NULL,
   `summary` text DEFAULT NULL,
   `content` longtext DEFAULT NULL,
@@ -291,12 +292,12 @@ CREATE TABLE `truancies` (
 
 DROP TABLE IF EXISTS `sts_scores`;
 CREATE TABLE `sts_scores` (
-  `id` varchar(64) NOT NULL,
+  `id` varchar(191) NOT NULL,
   `student_id` varchar(64) NOT NULL,
   `class_id` varchar(64) NOT NULL,
   `academic_year` varchar(32) NOT NULL,
   `semester` varchar(64) NOT NULL,
-  `subject` varchar(128) NOT NULL,
+  `subject` varchar(191) NOT NULL,
   `tp1` int(11) DEFAULT NULL,
   `tp2` int(11) DEFAULT NULL,
   `tp3` int(11) DEFAULT NULL,
@@ -350,7 +351,7 @@ INSERT INTO `sts_scores` (`id`, `student_id`, `class_id`, `academic_year`, `seme
 
 DROP TABLE IF EXISTS `sts_attendance`;
 CREATE TABLE `sts_attendance` (
-  `id` varchar(64) NOT NULL,
+  `id` varchar(191) NOT NULL,
   `student_id` varchar(64) NOT NULL,
   `class_id` varchar(64) NOT NULL,
   `academic_year` varchar(32) NOT NULL,

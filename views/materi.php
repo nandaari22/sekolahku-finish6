@@ -65,13 +65,32 @@ foreach ($materials as $m) {
 }
 
 $classMap = [];
+$classGradeMap = [];
 foreach ($classes as $c) {
-    $classMap[$c['id']] = $c['name'];
+    $cid = (string)($c['id'] ?? '');
+    if ($cid === '') continue;
+    $classMap[$cid] = (string)($c['name'] ?? $cid);
+    $classGradeMap[$cid] = trim((string)($c['gradeLevel'] ?? '')) ?: 'Lainnya';
 }
+$gradeLevels = getGradeLevelOptions($classes);
 $preferredClassId = trim((string)($user['classId'] ?? ''));
 $hasPreferredClass = $preferredClassId !== '' && isset($classMap[$preferredClassId]);
 $isLockClass = !empty($isLoginSelectionLocked) && $hasPreferredClass;
 $initialClassFilter = $hasPreferredClass ? $preferredClassId : 'ALL';
+$initialGradeFilter = $isLockClass ? ($classGradeMap[$preferredClassId] ?? 'ALL') : 'ALL';
+
+$formatTargetClassNames = static function (array $targetIds) use ($classMap): string {
+    if (count($targetIds) === 0 || in_array('ALL', $targetIds, true)) {
+        return 'Semua Kelas';
+    }
+    $names = [];
+    foreach ($targetIds as $tid) {
+        if (isset($classMap[$tid]) && $classMap[$tid] !== '') {
+            $names[] = $classMap[$tid];
+        }
+    }
+    return count($names) > 0 ? implode(', ', array_unique($names)) : 'Kelas';
+};
 
 $sectionCfgMap = [
     'materi' => [
@@ -286,13 +305,21 @@ $getAccent = static function (string $subj) use ($matSection): array {
   <!-- Filters -->
   <div class="bg-white border <?= $cfg['filterBorderClass'] ?> rounded-xl p-2.5 sm:px-3.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 shadow-xs">
     <div class="flex flex-wrap items-center gap-2">
+      <select id="mat-filter-grade" onchange="handleMatGradeFilterChange()" <?= $isLockClass ? 'disabled' : '' ?> aria-label="Filter Tingkat Kelas Materi" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-700 disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed focus:outline-none focus:ring-2 <?= $cfg['ringClass'] ?>">
+        <?php if ($isLockClass): ?>
+          <option value="<?= e($initialGradeFilter) ?>" selected>Tingkat <?= e($initialGradeFilter) ?></option>
+        <?php else: ?>
+          <option value="ALL" selected>Semua Tingkat</option>
+          <?php foreach ($gradeLevels as $lvl): ?><option value="<?= e($lvl) ?>">Tingkat <?= e($lvl) ?></option><?php endforeach; ?>
+        <?php endif; ?>
+      </select>
       <div class="inline-flex items-center gap-1.5">
-        <select id="mat-filter-cls" onchange="filterMaterials()" <?= $isLockClass ? 'disabled' : '' ?> class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-700 disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed focus:outline-none focus:ring-2 <?= $cfg['ringClass'] ?>">
+        <select id="mat-filter-cls" onchange="filterMaterials()" <?= $isLockClass ? 'disabled' : '' ?> aria-label="Filter Kelas Materi" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-700 disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed focus:outline-none focus:ring-2 <?= $cfg['ringClass'] ?>">
           <?php if ($isLockClass): ?>
             <option value="<?= e($preferredClassId) ?>" selected><?= e($classMap[$preferredClassId]) ?></option>
           <?php else: ?>
             <option value="ALL" <?= $initialClassFilter === 'ALL' ? 'selected' : '' ?>>Semua Kelas</option>
-            <?php foreach ($classes as $c): ?><option value="<?= e($c['id']) ?>" <?= $initialClassFilter === $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?>
+            <?php foreach ($classes as $c): ?><option value="<?= e($c['id']) ?>" data-grade="<?= e($classGradeMap[$c['id']] ?? 'Lainnya') ?>" <?= $initialClassFilter === $c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?>
           <?php endif; ?>
         </select>
         <?php if ($isLockClass): ?>
@@ -335,26 +362,6 @@ $getAccent = static function (string $subj) use ($matSection): array {
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">
-              <span class="inline-flex items-center gap-1.5">
-                <span>Target Kelas</span>
-                <?php if ($isLockClass): ?>
-                  <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-md">
-                    <i data-lucide="lock" class="w-2.5 h-2.5"></i> Terkunci
-                  </span>
-                <?php endif; ?>
-              </span>
-            </label>
-            <select id="mat-cls" <?= $isLockClass ? 'disabled' : '' ?> class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed focus:outline-none focus:ring-2 <?= $cfg['ringClass'] ?>">
-              <?php if ($isLockClass): ?>
-                <option value="<?= e($preferredClassId) ?>" selected><?= e($classMap[$preferredClassId]) ?></option>
-              <?php else: ?>
-                <option value="ALL">Semua Kelas</option>
-                <?php foreach ($classes as $c): ?><option value="<?= e($c['id']) ?>"><?= e($c['name']) ?></option><?php endforeach; ?>
-              <?php endif; ?>
-            </select>
-          </div>
-          <div>
             <?php if ($matSection === 'materi'): ?>
               <label class="block text-[11px] font-semibold text-slate-700 mb-1">Jenis Materi</label>
               <select id="mat-type" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 <?= $cfg['ringClass'] ?>">
@@ -373,9 +380,55 @@ $getAccent = static function (string $subj) use ($matSection): array {
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Guru Penyusun</label>
             <input id="mat-author" type="text" value="Guru Mata Pelajaran" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 <?= $cfg['ringClass'] ?>">
           </div>
-          <div class="md:col-span-2">
+          <div class="md:col-span-2 lg:col-span-3">
             <label class="block text-[11px] font-semibold text-slate-700 mb-1"><?= e($cfg['urlLabel']) ?></label>
             <input id="mat-url" type="url" <?= $cfg['urlRequired'] ? 'required' : '' ?> placeholder="<?= e($cfg['urlPlaceholder']) ?>" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 <?= $cfg['ringClass'] ?>">
+          </div>
+
+          <div class="md:col-span-2 lg:col-span-4 p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-semibold text-slate-800">Target Kelas (Bisa Pilih Lebih dari Satu)</span>
+                <?php if ($isLockClass): ?>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-md">
+                    <i data-lucide="lock" class="w-2.5 h-2.5"></i> Terkunci: <?= e($classMap[$preferredClassId]) ?>
+                  </span>
+                <?php else: ?>
+                  <span id="mat-target-count" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md">Semua Kelas</span>
+                <?php endif; ?>
+              </div>
+
+              <?php if (!$isLockClass): ?>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="mat-form-grade" onchange="filterMatFormTargetClasses()" aria-label="Filter Tingkat Target Kelas" class="px-2.5 py-1 text-xs font-medium border border-slate-300 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 <?= $cfg['ringClass'] ?>">
+                    <option value="ALL">Semua Tingkat</option>
+                    <?php foreach ($gradeLevels as $lvl): ?><option value="<?= e($lvl) ?>">Tingkat <?= e($lvl) ?></option><?php endforeach; ?>
+                  </select>
+                  <button type="button" id="mat-form-select-grade-btn" onclick="toggleVisibleGradeTargetClasses()" class="px-2.5 py-1 text-[11px] font-semibold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-lg transition-colors cursor-pointer">Pilih Semua Kelas</button>
+                  <button type="button" id="mat-form-reset-btn" onclick="resetMatTargetClasses()" class="hidden px-2 py-1 text-[11px] font-medium text-slate-600 hover:text-rose-700 bg-white border border-slate-200 rounded-lg cursor-pointer">Reset</button>
+                </div>
+              <?php endif; ?>
+            </div>
+
+            <?php if (!$isLockClass): ?>
+              <div id="mat-target-boxes" class="flex flex-wrap gap-1.5">
+                <label id="mat-target-all-label" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors bg-indigo-600 text-white border-indigo-600 shadow-xs">
+                  <input type="checkbox" id="mat-target-all" checked onchange="toggleMatAllTargets()" class="sr-only">
+                  <span>Semua Kelas</span>
+                </label>
+                <?php foreach ($classes as $c):
+                  $cGrade = $classGradeMap[$c['id']] ?? 'Lainnya';
+                ?>
+                  <label class="mat-target-cls-label inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors bg-white text-slate-700 border-slate-300 hover:border-slate-400" data-class-id="<?= e($c['id']) ?>" data-grade="<?= e($cGrade) ?>">
+                    <input type="checkbox" class="mat-target-cls-chk w-3.5 h-3.5 accent-indigo-600 rounded cursor-pointer" value="<?= e($c['id']) ?>" onchange="toggleMatTargetClass(this.value, this.checked)">
+                    <span><?= e($c['name']) ?></span>
+                  </label>
+                <?php endforeach; ?>
+              </div>
+              <div id="mat-target-summary" class="hidden text-[11px] text-slate-600">
+                Dipilih: <span id="mat-target-summary-text" class="font-semibold text-slate-800"></span>
+              </div>
+            <?php endif; ?>
           </div>
         </div>
 
@@ -432,7 +485,10 @@ $getAccent = static function (string $subj) use ($matSection): array {
   <!-- Compact Grid -->
   <div id="mat-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
     <?php foreach ($materials as $m):
-      $clsLabel = ($m['classId'] ?? '') === 'ALL' ? 'Semua Kelas' : ($classMap[$m['classId']] ?? 'Kelas');
+      $targetIds = normalizeMaterialTargetIds($m['classIds'] ?? null, $m['classId'] ?? 'ALL');
+      $m['classIds'] = $targetIds;
+      $m['classId'] = implode(',', $targetIds);
+      $clsLabel = $formatTargetClassNames($targetIds);
       $accent = $getAccent((string)($m['subject'] ?? ''));
       $safeUrl = normalizeSafeHttpUrl((string)($m['resourceUrl'] ?? ''));
       $ytId = $matSection === 'video' ? $extractYoutubeIdPhp($safeUrl) : null;
@@ -442,7 +498,7 @@ $getAccent = static function (string $subj) use ($matSection): array {
           : ($ytId !== null ? 'https://i.ytimg.com/vi/' . $ytId . '/hqdefault.jpg' : '');
       $searchBlob = strtolower(($m['title'] ?? '') . ' ' . ($m['summary'] ?? '') . ' ' . ($m['subject'] ?? '') . ' ' . $safeUrl);
     ?>
-      <article class="mat-card bg-white border border-slate-200/90 hover:border-slate-300 rounded-xl overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-150" data-class-id="<?= e($m['classId'] ?? 'ALL') ?>" data-subject="<?= e($m['subject'] ?? '') ?>" data-search="<?= e($searchBlob) ?>" data-mat-id="<?= e($m['id']) ?>">
+      <article class="mat-card bg-white border border-slate-200/90 hover:border-slate-300 rounded-xl overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-150" data-class-ids="<?= e(implode(',', $targetIds)) ?>" data-subject="<?= e($m['subject'] ?? '') ?>" data-search="<?= e($searchBlob) ?>" data-mat-id="<?= e($m['id']) ?>">
         <div>
           <div class="h-1 w-full bg-gradient-to-r <?= $accent['bar'] ?>"></div>
           <div class="h-28 bg-slate-100 border-b border-slate-100 overflow-hidden relative">
@@ -463,7 +519,7 @@ $getAccent = static function (string $subj) use ($matSection): array {
           </div>
 
           <div class="p-3.5 space-y-1.5">
-            <div class="text-[11px] text-slate-500 truncate">
+            <div class="text-[11px] text-slate-500 truncate" title="<?= e($clsLabel) ?>">
               <span class="font-semibold <?= $accent['text'] ?>"><?= e($m['subject']) ?></span> · <?= e($clsLabel) ?> · <?= e($m['type']) ?>
             </div>
             <h3 class="text-sm font-bold text-slate-900 leading-snug line-clamp-2"><?= e($m['title']) ?></h3>
@@ -653,7 +709,14 @@ const MAT_CFG = <?= json_encode([
     'doneLabelOff' => $cfg['doneLabelOff'],
     'defaultType' => $cfg['defaultType'],
     'defaultClassId' => $initialClassFilter,
+    'isLockClass' => $isLockClass,
+    'lockedClassId' => $preferredClassId,
 ], JSON_UNESCAPED_UNICODE) ?>;
+const MAT_CLASS_NAME_MAP = <?= json_encode($classMap, JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT) ?>;
+const MAT_CLASS_GRADE_MAP = <?= json_encode($classGradeMap, JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT) ?>;
+let matSelectedClassIds = MAT_CFG.isLockClass && MAT_CFG.lockedClassId
+  ? [MAT_CFG.lockedClassId]
+  : ['ALL'];
 let activeReaderMatId = '';
 let matMediaItems = [];
 
@@ -760,20 +823,193 @@ function renderDoneBadges() {
 }
 renderDoneBadges();
 
+function normalizeMatTargetIds(rawIds, rawId) {
+  const list = [];
+  if (Array.isArray(rawIds)) {
+    rawIds.forEach((v) => {
+      const t = String(v || '').trim();
+      if (t) list.push(t);
+    });
+  }
+  if (list.length === 0 && rawId) {
+    String(rawId).split(',').forEach((v) => {
+      const t = v.trim();
+      if (t) list.push(t);
+    });
+  }
+  const unique = Array.from(new Set(list));
+  if (unique.length === 0 || unique.includes('ALL')) {
+    return ['ALL'];
+  }
+  return unique;
+}
+
+function formatMatClassNames(targetIds) {
+  if (!Array.isArray(targetIds) || targetIds.length === 0 || targetIds.includes('ALL')) {
+    return 'Semua Kelas';
+  }
+  const names = targetIds.map((id) => MAT_CLASS_NAME_MAP[id] || '').filter(Boolean);
+  return names.length > 0 ? names.join(', ') : 'Kelas';
+}
+
+function handleMatGradeFilterChange() {
+  const gradeEl = document.getElementById('mat-filter-grade');
+  const clsEl = document.getElementById('mat-filter-cls');
+  if (!gradeEl || !clsEl || clsEl.disabled) {
+    filterMaterials();
+    return;
+  }
+  const grade = gradeEl.value;
+  let selectedValid = clsEl.value === 'ALL';
+  Array.from(clsEl.options).forEach((opt) => {
+    if (opt.value === 'ALL') {
+      opt.hidden = false;
+      return;
+    }
+    const optGrade = opt.dataset.grade || MAT_CLASS_GRADE_MAP[opt.value] || 'Lainnya';
+    const show = grade === 'ALL' || optGrade === grade;
+    opt.hidden = !show;
+    opt.disabled = !show;
+    if (show && opt.value === clsEl.value) {
+      selectedValid = true;
+    }
+  });
+  if (!selectedValid) {
+    clsEl.value = 'ALL';
+  }
+  filterMaterials();
+}
+
 function filterMaterials() {
-  const cls = document.getElementById('mat-filter-cls').value;
-  const sub = document.getElementById('mat-filter-sub').value;
-  const q = (document.getElementById('mat-filter-search').value || '').trim().toLowerCase();
+  const grade = document.getElementById('mat-filter-grade')?.value || 'ALL';
+  const cls = document.getElementById('mat-filter-cls')?.value || 'ALL';
+  const sub = document.getElementById('mat-filter-sub')?.value || 'ALL';
+  const q = (document.getElementById('mat-filter-search')?.value || '').trim().toLowerCase();
   let visible = 0;
   document.querySelectorAll('#mat-grid .mat-card').forEach((el) => {
-    const okCls = cls === 'ALL' || el.dataset.classId === 'ALL' || el.dataset.classId === cls;
+    const rawTargets = el.dataset.classIds || el.dataset.classId || 'ALL';
+    const targets = rawTargets.split(',').map((t) => t.trim()).filter(Boolean);
+    const isAll = targets.length === 0 || targets.includes('ALL');
+    const okGrade = grade === 'ALL' || isAll || targets.some((tid) => (MAT_CLASS_GRADE_MAP[tid] || 'Lainnya') === grade);
+    const okCls = cls === 'ALL' || isAll || targets.includes(cls);
     const okSub = sub === 'ALL' || el.dataset.subject === sub;
     const okQ = !q || (el.dataset.search || '').includes(q);
-    const show = okCls && okSub && okQ;
+    const show = okGrade && okCls && okSub && okQ;
     el.classList.toggle('hidden', !show);
     if (show) visible++;
   });
   document.getElementById('mat-empty-box').classList.toggle('hidden', visible > 0);
+}
+
+function syncMatTargetUI() {
+  if (MAT_CFG.isLockClass) return;
+  const isAll = matSelectedClassIds.includes('ALL');
+  const allChk = document.getElementById('mat-target-all');
+  const allLbl = document.getElementById('mat-target-all-label');
+  const countEl = document.getElementById('mat-target-count');
+  const resetBtn = document.getElementById('mat-form-reset-btn');
+  const summaryWrap = document.getElementById('mat-target-summary');
+  const summaryText = document.getElementById('mat-target-summary-text');
+
+  if (allChk) allChk.checked = isAll;
+  if (allLbl) {
+    allLbl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ' +
+      (isAll ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:border-indigo-300');
+  }
+
+  document.querySelectorAll('#mat-target-boxes .mat-target-cls-label').forEach((lbl) => {
+    const chk = lbl.querySelector('.mat-target-cls-chk');
+    if (!chk) return;
+    const checked = !isAll && matSelectedClassIds.includes(chk.value);
+    chk.checked = checked;
+    lbl.classList.toggle('bg-indigo-50', checked);
+    lbl.classList.toggle('text-indigo-800', checked);
+    lbl.classList.toggle('border-indigo-400', checked);
+    lbl.classList.toggle('font-semibold', checked);
+    lbl.classList.toggle('bg-white', !checked);
+    lbl.classList.toggle('text-slate-700', !checked);
+    lbl.classList.toggle('border-slate-300', !checked);
+    lbl.classList.toggle('font-medium', !checked);
+  });
+
+  if (countEl) {
+    countEl.textContent = isAll
+      ? 'Semua Kelas'
+      : matSelectedClassIds.length === 0
+        ? 'Belum ada kelas dipilih'
+        : `${matSelectedClassIds.length} Kelas dipilih`;
+  }
+  if (resetBtn) {
+    resetBtn.classList.toggle('hidden', isAll || matSelectedClassIds.length === 0);
+  }
+  if (summaryWrap && summaryText) {
+    if (!isAll && matSelectedClassIds.length > 0) {
+      summaryText.textContent = formatMatClassNames(matSelectedClassIds);
+      summaryWrap.classList.remove('hidden');
+    } else {
+      summaryText.textContent = '';
+      summaryWrap.classList.add('hidden');
+    }
+  }
+}
+
+function filterMatFormTargetClasses() {
+  const gradeEl = document.getElementById('mat-form-grade');
+  const grade = gradeEl ? gradeEl.value : 'ALL';
+  const btn = document.getElementById('mat-form-select-grade-btn');
+  if (btn) {
+    btn.textContent = grade === 'ALL' ? 'Pilih Semua Kelas' : 'Pilih Semua Tingkat ' + grade;
+  }
+  document.querySelectorAll('#mat-target-boxes .mat-target-cls-label').forEach((lbl) => {
+    const lblGrade = lbl.dataset.grade || 'Lainnya';
+    lbl.classList.toggle('hidden', grade !== 'ALL' && lblGrade !== grade);
+  });
+}
+
+function toggleMatAllTargets() {
+  if (MAT_CFG.isLockClass) return;
+  matSelectedClassIds = matSelectedClassIds.includes('ALL') ? [] : ['ALL'];
+  syncMatTargetUI();
+}
+
+function toggleMatTargetClass(clsId, isChecked) {
+  if (MAT_CFG.isLockClass) return;
+  const withoutAll = matSelectedClassIds.filter((id) => id !== 'ALL');
+  if (isChecked) {
+    if (!withoutAll.includes(clsId)) withoutAll.push(clsId);
+    matSelectedClassIds = withoutAll;
+  } else {
+    matSelectedClassIds = withoutAll.filter((id) => id !== clsId);
+  }
+  syncMatTargetUI();
+}
+
+function toggleVisibleGradeTargetClasses() {
+  if (MAT_CFG.isLockClass) return;
+  const grade = document.getElementById('mat-form-grade')?.value || 'ALL';
+  const visibleIds = [];
+  document.querySelectorAll('#mat-target-boxes .mat-target-cls-label').forEach((lbl) => {
+    const lblGrade = lbl.dataset.grade || 'Lainnya';
+    if (grade === 'ALL' || lblGrade === grade) {
+      const cid = lbl.dataset.classId;
+      if (cid) visibleIds.push(cid);
+    }
+  });
+  if (visibleIds.length === 0) return;
+  const currentSpecific = matSelectedClassIds.filter((id) => id !== 'ALL');
+  const allChecked = visibleIds.every((id) => currentSpecific.includes(id));
+  if (allChecked) {
+    matSelectedClassIds = currentSpecific.filter((id) => !visibleIds.includes(id));
+  } else {
+    matSelectedClassIds = Array.from(new Set([...currentSpecific, ...visibleIds]));
+  }
+  syncMatTargetUI();
+}
+
+function resetMatTargetClasses() {
+  if (MAT_CFG.isLockClass) return;
+  matSelectedClassIds = [];
+  syncMatTargetUI();
 }
 
 function toggleMatForm(forceShow = null) {
@@ -802,8 +1038,13 @@ function openNewMatForm() {
   document.getElementById('mat-author').value = 'Guru Mata Pelajaran';
   document.getElementById('mat-type').value = MAT_CFG.defaultType;
   setMatCoverImage('');
-  const clsEl = document.getElementById('mat-cls');
-  if (!clsEl.disabled) clsEl.value = MAT_CFG.defaultClassId || 'ALL';
+  const formGradeEl = document.getElementById('mat-form-grade');
+  if (formGradeEl) formGradeEl.value = 'ALL';
+  filterMatFormTargetClasses();
+  matSelectedClassIds = MAT_CFG.isLockClass && MAT_CFG.lockedClassId
+    ? [MAT_CFG.lockedClassId]
+    : ['ALL'];
+  syncMatTargetUI();
   toggleMatForm(true);
 }
 
@@ -818,10 +1059,13 @@ function editMaterial(item) {
   if (item.subject && Array.from(subEl.options).some((o) => o.value === item.subject)) {
     subEl.value = item.subject;
   }
-  const clsEl = document.getElementById('mat-cls');
-  if (!clsEl.disabled && item.classId) {
-    clsEl.value = item.classId;
-  }
+  const formGradeEl = document.getElementById('mat-form-grade');
+  if (formGradeEl) formGradeEl.value = 'ALL';
+  filterMatFormTargetClasses();
+  matSelectedClassIds = MAT_CFG.isLockClass && MAT_CFG.lockedClassId
+    ? [MAT_CFG.lockedClassId]
+    : normalizeMatTargetIds(item.classIds, item.classId);
+  syncMatTargetUI();
   document.getElementById('mat-type').value = item.type || MAT_CFG.defaultType;
   document.getElementById('mat-author').value = item.authorName || 'Guru Mata Pelajaran';
   document.getElementById('mat-url').value = item.resourceUrl || '';
@@ -923,11 +1167,19 @@ document.getElementById('mat-form')?.addEventListener('submit', async (ev) => {
   const typeVal = MAT_SECTION === 'materi'
     ? document.getElementById('mat-type').value
     : MAT_CFG.defaultType;
+  if (!MAT_CFG.isLockClass && matSelectedClassIds.length === 0) {
+    SKSD.toast('Pilih minimal satu kelas tujuan atau pilih Semua Kelas.', 'error');
+    return;
+  }
+  const targetIds = MAT_CFG.isLockClass && MAT_CFG.lockedClassId
+    ? [MAT_CFG.lockedClassId]
+    : normalizeMatTargetIds(matSelectedClassIds);
   try {
     const payload = {
       title: document.getElementById('mat-title').value.trim(),
       subject: sub,
-      classId: document.getElementById('mat-cls').value,
+      classId: targetIds.join(','),
+      classIds: targetIds,
       type: typeVal,
       summary: document.getElementById('mat-summary').value.trim(),
       content: document.getElementById('mat-content').value.trim(),
@@ -1138,7 +1390,7 @@ function deleteMaterial(id, title) {
   });
 }
 
-if (document.getElementById('mat-filter-cls')?.value !== 'ALL') {
-  filterMaterials();
+if ((document.getElementById('mat-filter-grade')?.value || 'ALL') !== 'ALL' || (document.getElementById('mat-filter-cls')?.value || 'ALL') !== 'ALL') {
+  handleMatGradeFilterChange();
 }
 </script>

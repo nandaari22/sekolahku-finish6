@@ -388,6 +388,7 @@ export const api = {
     title: string;
     subject: string;
     classId: string;
+    classIds?: string[];
     type: MaterialType;
     summary: string;
     content: string;
@@ -401,6 +402,7 @@ export const api = {
       title: string;
       subject: string;
       classId: string;
+      classIds?: string[];
       type: MaterialType;
       summary: string;
       content: string;
@@ -506,6 +508,17 @@ export const api = {
     request<{ ok: boolean; count: number }>('/api/raport-sts/scores/bulk', {
       method: 'PUT',
       body: JSON.stringify({ records }),
+    }),
+  deleteStsScoresBulk: (params: {
+    scope: 'subject' | 'class' | 'all';
+    classId?: string;
+    academicYear?: string;
+    semester?: string;
+    subject?: string;
+  }) =>
+    request<{ ok: boolean; deletedCount: number }>('/api/raport-sts/scores/delete-bulk', {
+      method: 'POST',
+      body: JSON.stringify(params),
     }),
   saveStsAttendanceBulk: (records: StsAttendanceRecord[]) =>
     request<{ ok: boolean; count: number }>('/api/raport-sts/attendance/bulk', {

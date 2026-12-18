@@ -1603,11 +1603,29 @@ function normalizeSchoolState(parsed: Partial<SchoolState>): { state: SchoolStat
   const studentsArr = Array.isArray(parsed.students) ? parsed.students : [];
   const absencesArr = Array.isArray(parsed.absences) ? parsed.absences : [];
   const materialsArr = (Array.isArray(parsed.materials) ? parsed.materials : []).map((m) => {
-    if (!m?.coverImage) return m;
-    const normCover = normalizeStoredMediaPath(m.coverImage);
-    if (normCover !== m.coverImage) {
+    if (!m) return m;
+    const rawList = Array.isArray(m.classIds)
+      ? m.classIds
+      : String(m.classId || 'ALL')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+    const uniqueIds = Array.from(new Set(rawList));
+    const normIds = uniqueIds.length === 0 || uniqueIds.includes('ALL') ? ['ALL'] : uniqueIds;
+    const normClassId = normIds.includes('ALL') ? 'ALL' : normIds.join(',');
+    const normCover = m.coverImage ? normalizeStoredMediaPath(m.coverImage) : '';
+    const nextClassIdsMismatch =
+      !Array.isArray(m.classIds) ||
+      m.classIds.length !== normIds.length ||
+      m.classIds.some((v, idx) => v !== normIds[idx]);
+    if ((normCover && normCover !== m.coverImage) || m.classId !== normClassId || nextClassIdsMismatch) {
       dirty = true;
-      return { ...m, coverImage: normCover };
+      return {
+        ...m,
+        classId: normClassId,
+        classIds: normIds,
+        ...(normCover ? { coverImage: normCover } : {}),
+      };
     }
     return m;
   });
@@ -2574,6 +2592,14 @@ function restoreArchivePayload(
       const semesterScores = (Array.isArray(p.semesterScores) ? p.semesterScores : []) as SemesterScoreRecord[];
       if (semesterScores.length) {
         state.semesterScores = upsertById(state.semesterScores || [], semesterScores);
+        shards.add('sts');
+      }
+      break;
+    }
+    case 'sts_scores_bulk': {
+      const stsScores = (Array.isArray(p.stsScores) ? p.stsScores : []) as StsScoreRecord[];
+      if (stsScores.length) {
+        state.stsScores = upsertById(state.stsScores || [], stsScores);
         shards.add('sts');
       }
       break;
@@ -5119,9 +5145,30 @@ async function startServer() {
     }
   };
 
+  const normalizeMaterialTargets = (rawClassIds: unknown, rawClassId: unknown): { classId: string; classIds: string[] } => {
+    const items: string[] = [];
+    if (Array.isArray(rawClassIds)) {
+      for (const v of rawClassIds) {
+        const s = String(v ?? '').trim();
+        if (s) items.push(s);
+      }
+    }
+    if (items.length === 0 && rawClassId !== undefined && rawClassId !== null) {
+      for (const part of String(rawClassId).split(',')) {
+        const s = part.trim();
+        if (s) items.push(s);
+      }
+    }
+    const deduped = Array.from(new Set(items));
+    if (deduped.length === 0 || deduped.includes('ALL')) {
+      return { classId: 'ALL', classIds: ['ALL'] };
+    }
+    return { classId: deduped.join(','), classIds: deduped };
+  };
+
   app.post('/api/materials', (req, res) => {
     const state = readDb();
-    const { title, subject, classId, type, summary, content, resourceUrl, authorName, coverImage } = req.body;
+    const { title, subject, classId, classIds, type, summary, content, resourceUrl, authorName, coverImage } = req.body;
     if (!title || !subject) {
       return res.status(400).json({ error: 'Judul materi dan mata pelajaran wajib diisi.' });
     }
@@ -5133,12 +5180,14 @@ async function startServer() {
     if ((cleanType === 'Video Penjelasan' || cleanType === 'Latihan Soal') && !urlCheck.url) {
       return res.status(400).json({ error: `URL tautan wajib diisi untuk ${cleanType}.` });
     }
+    const targets = normalizeMaterialTargets(classIds, classId);
     const cleanCover = coverImage ? normalizeStoredMediaPath(coverImage) : '';
     const created: MaterialItem = {
       id: uid('mat'),
       title: String(title).trim(),
       subject: String(subject).trim(),
-      classId: String(classId || 'ALL'),
+      classId: targets.classId,
+      classIds: targets.classIds,
       type: cleanType,
       summary: String(summary || '').trim(),
       content: String(content || '').trim(),
@@ -5158,7 +5207,7 @@ async function startServer() {
     if (idx === -1) {
       return res.status(404).json({ error: 'Materi tidak ditemukan.' });
     }
-    const { title, subject, classId, type, summary, content, resourceUrl, authorName, coverImage } = req.body;
+    const { title, subject, classId, classIds, type, summary, content, resourceUrl, authorName, coverImage } = req.body;
     if (!title || !subject) {
       return res.status(400).json({ error: 'Judul materi dan mata pelajaran wajib diisi.' });
     }
@@ -5171,12 +5220,17 @@ async function startServer() {
     if ((cleanType === 'Video Penjelasan' || cleanType === 'Latihan Soal') && !urlCheck.url) {
       return res.status(400).json({ error: `URL tautan wajib diisi untuk ${cleanType}.` });
     }
+    const hasIncomingTargets = classIds !== undefined || classId !== undefined;
+    const targets = hasIncomingTargets
+      ? normalizeMaterialTargets(classIds, classId)
+      : normalizeMaterialTargets(prev.classIds, prev.classId);
     const cleanCover = coverImage !== undefined ? normalizeStoredMediaPath(coverImage) : undefined;
     const updated: MaterialItem = {
       ...prev,
       title: String(title).trim(),
       subject: String(subject).trim(),
-      classId: String(classId || prev.classId || 'ALL'),
+      classId: targets.classId,
+      classIds: targets.classIds,
       type: cleanType,
       summary: String(summary || '').trim(),
       content: String(content || '').trim(),
@@ -5883,6 +5937,111 @@ async function startServer() {
     }
     writeDb(state, ['sts']);
     return res.json({ ok: true, count: records.length });
+  });
+
+  function handleDeleteStsScoresBulk(
+    req: express.Request,
+    rawScope: string,
+    rawClassId = '',
+    rawAcademicYear = '',
+    rawSemester = '',
+    rawSubject = ''
+  ) {
+    if (isStudentActor(req)) {
+      return {
+        status: 403 as const,
+        body: { error: 'Akses ditolak. Portal Siswa tidak diizinkan menghapus data nilai STS.' },
+      };
+    }
+    const scope: 'subject' | 'class' | 'all' =
+      rawScope === 'all' ? 'all' : rawScope === 'class' ? 'class' : 'subject';
+    const classId = rawClassId.trim();
+    const academicYear = rawAcademicYear.trim();
+    const semester = rawSemester.trim();
+    const subject = rawSubject.trim();
+
+    if (scope === 'subject' && (!classId || !subject)) {
+      return {
+        status: 400 as const,
+        body: { error: 'Kelas dan mata pelajaran wajib dipilih untuk menghapus data nilai STS.' },
+      };
+    }
+    if (scope === 'class' && !classId) {
+      return {
+        status: 400 as const,
+        body: { error: 'Kelas wajib dipilih untuk menghapus data nilai STS kelas.' },
+      };
+    }
+
+    const state = readDb();
+    const existing = Array.isArray(state.stsScores) ? state.stsScores : [];
+    const matchesTarget = (r: StsScoreRecord) => {
+      if (scope === 'all') return true;
+      if (r.classId !== classId) return false;
+      if (academicYear && r.academicYear !== academicYear) return false;
+      if (semester && r.semester !== semester) return false;
+      if (scope === 'subject' && r.subject !== subject) return false;
+      return true;
+    };
+
+    const targetRecords = existing.filter(matchesTarget);
+    const deletedCount = targetRecords.length;
+    if (deletedCount > 0) {
+      const clsObj = classId ? state.classes.find((c) => c.id === classId) : undefined;
+      const className = clsObj?.name || classId;
+      const periodNote = [academicYear, semester].filter(Boolean).join(' · ');
+      let title = `Hapus Semua Data Nilai STS (${deletedCount} data)`;
+      let detail = `${deletedCount} catatan nilai STS di seluruh kelas, semester, dan mata pelajaran diarsipkan`;
+      if (scope === 'subject') {
+        title = `Hapus Nilai STS ${subject} Kelas ${className}${periodNote ? ` (${periodNote})` : ''} (${deletedCount} siswa)`;
+        detail = `${deletedCount} catatan nilai STS mata pelajaran ${subject} kelas ${className}${periodNote ? ` (${periodNote})` : ''} diarsipkan`;
+      } else if (scope === 'class') {
+        title = `Hapus Semua Nilai STS Kelas ${className}${periodNote ? ` (${periodNote})` : ''} (${deletedCount} data)`;
+        detail = `${deletedCount} catatan nilai STS seluruh mata pelajaran pada kelas ${className}${periodNote ? ` (${periodNote})` : ''} diarsipkan`;
+      }
+      archiveDeletedItem({
+        entityType: 'sts_scores_bulk',
+        categoryLabel: 'Nilai STS',
+        title,
+        detail,
+        itemCount: deletedCount,
+        deletedBy: getActorName(req),
+        payload: {
+          stsScores: targetRecords,
+        },
+      });
+    }
+
+    state.stsScores = existing.filter((r) => !matchesTarget(r));
+    writeDb(state, ['sts']);
+    return { status: 200 as const, body: { ok: true, deletedCount } };
+  }
+
+  app.delete('/api/raport-sts/scores', (req, res) => {
+    const scope = typeof req.query.scope === 'string' ? req.query.scope : 'subject';
+    const classId = typeof req.query.classId === 'string' ? req.query.classId : '';
+    const academicYear = typeof req.query.academicYear === 'string' ? req.query.academicYear : '';
+    const semester = typeof req.query.semester === 'string' ? req.query.semester : '';
+    const subject = typeof req.query.subject === 'string' ? req.query.subject : '';
+    const result = handleDeleteStsScoresBulk(req, scope, classId, academicYear, semester, subject);
+    return res.status(result.status).json(result.body);
+  });
+
+  app.post('/api/raport-sts/scores/delete-bulk', (req, res) => {
+    const body = (req.body || {}) as {
+      scope?: unknown;
+      classId?: unknown;
+      academicYear?: unknown;
+      semester?: unknown;
+      subject?: unknown;
+    };
+    const scope = typeof body.scope === 'string' ? body.scope : 'subject';
+    const classId = typeof body.classId === 'string' ? body.classId : '';
+    const academicYear = typeof body.academicYear === 'string' ? body.academicYear : '';
+    const semester = typeof body.semester === 'string' ? body.semester : '';
+    const subject = typeof body.subject === 'string' ? body.subject : '';
+    const result = handleDeleteStsScoresBulk(req, scope, classId, academicYear, semester, subject);
+    return res.status(result.status).json(result.body);
   });
 
   // --- RAPORT STS: INPUT KETIDAKHADIRAN & CATATAN WALI KELAS ---
@@ -7261,7 +7420,8 @@ async function startServer() {
     lines.push('  `id` varchar(64) NOT NULL,');
     lines.push('  `title` varchar(255) NOT NULL,');
     lines.push('  `subject` varchar(128) NOT NULL,');
-    lines.push('  `class_id` varchar(64) NOT NULL,');
+    lines.push('  `class_id` varchar(255) NOT NULL,');
+    lines.push('  `target_class_ids` text DEFAULT NULL,');
     lines.push('  `type` varchar(64) NOT NULL,');
     lines.push('  `summary` text DEFAULT NULL,');
     lines.push('  `content` longtext DEFAULT NULL,');
@@ -7274,12 +7434,17 @@ async function startServer() {
     lines.push('');
     for (const m of state.materials || []) {
       if (!m?.id) continue;
+      const tIds = Array.isArray(m.classIds) && m.classIds.length > 0
+        ? m.classIds
+        : String(m.classId || 'ALL').split(',').map((s) => s.trim()).filter(Boolean);
+      const normTIds = tIds.length === 0 || tIds.includes('ALL') ? ['ALL'] : Array.from(new Set(tIds));
       lines.push(
-        `INSERT INTO \`materials\` (\`id\`, \`title\`, \`subject\`, \`class_id\`, \`type\`, \`summary\`, \`content\`, \`resource_url\`, \`cover_image\`, \`author_name\`, \`published_at\`) VALUES (${[
+        `INSERT INTO \`materials\` (\`id\`, \`title\`, \`subject\`, \`class_id\`, \`target_class_ids\`, \`type\`, \`summary\`, \`content\`, \`resource_url\`, \`cover_image\`, \`author_name\`, \`published_at\`) VALUES (${[
           sqlEscape(m.id),
           sqlEscape(m.title || ''),
           sqlEscape(m.subject || ''),
-          sqlEscape(m.classId || 'ALL'),
+          sqlEscape(normTIds.join(',')),
+          sqlEscape(JSON.stringify(normTIds)),
           sqlEscape(m.type || 'Modul'),
           sqlEscape(m.summary || ''),
           sqlEscape(m.content || ''),
@@ -7500,12 +7665,12 @@ async function startServer() {
     // 14. sts_scores
     lines.push('DROP TABLE IF EXISTS `sts_scores`;');
     lines.push('CREATE TABLE `sts_scores` (');
-    lines.push('  `id` varchar(64) NOT NULL,');
+    lines.push('  `id` varchar(191) NOT NULL,');
     lines.push('  `student_id` varchar(64) NOT NULL,');
     lines.push('  `class_id` varchar(64) NOT NULL,');
     lines.push('  `academic_year` varchar(32) NOT NULL,');
     lines.push('  `semester` varchar(64) NOT NULL,');
-    lines.push('  `subject` varchar(128) NOT NULL,');
+    lines.push('  `subject` varchar(191) NOT NULL,');
     lines.push('  `tp1` int(11) DEFAULT NULL,');
     lines.push('  `tp2` int(11) DEFAULT NULL,');
     lines.push('  `tp3` int(11) DEFAULT NULL,');
@@ -7542,7 +7707,7 @@ async function startServer() {
     // 15. sts_attendance
     lines.push('DROP TABLE IF EXISTS `sts_attendance`;');
     lines.push('CREATE TABLE `sts_attendance` (');
-    lines.push('  `id` varchar(64) NOT NULL,');
+    lines.push('  `id` varchar(191) NOT NULL,');
     lines.push('  `student_id` varchar(64) NOT NULL,');
     lines.push('  `class_id` varchar(64) NOT NULL,');
     lines.push('  `academic_year` varchar(32) NOT NULL,');

@@ -1564,6 +1564,33 @@ try {
 
     // --- MATERI BELAJAR ---
     $allowedMaterialTypes = ['Modul', 'Ringkasan', 'Video', 'Tautan', 'Tugas / LKPD', 'Video Penjelasan', 'Latihan Soal'];
+    $getMaterialColMeta = static function () use ($pdo): array {
+        $hasTargetCol = false;
+        $maxClassIdLen = 64;
+        try {
+            $cStmt = $pdo->query("SHOW COLUMNS FROM `materials`");
+            if ($cStmt) {
+                while ($row = $cStmt->fetch(PDO::FETCH_ASSOC)) {
+                    $field = (string)($row['Field'] ?? '');
+                    if ($field === 'target_class_ids') {
+                        $hasTargetCol = true;
+                    } elseif ($field === 'class_id') {
+                        $type = (string)($row['Type'] ?? '');
+                        if (preg_match('/varchar\((\d+)\)/i', $type, $m)) {
+                            $maxClassIdLen = max(32, (int)$m[1]);
+                        } elseif (preg_match('/text/i', $type)) {
+                            $maxClassIdLen = 65535;
+                        }
+                    }
+                }
+                $cStmt->closeCursor();
+            }
+        } catch (Throwable $e) {
+            // Gunakan default aman bila SHOW COLUMNS gagal
+        }
+        return ['hasTargetCol' => $hasTargetCol, 'maxClassIdLen' => $maxClassIdLen];
+    };
+
     if ($action === 'materials_create' && $method === 'POST') {
         $requireStaff();
         $title = trim((string)($body['title'] ?? ''));
@@ -1580,19 +1607,39 @@ try {
         if (in_array($type, ['Video Penjelasan', 'Latihan Soal'], true) && $resourceUrl === '') {
             jsonResponse(['error' => 'URL tautan wajib diisi untuk ' . $type . '.'], 400);
         }
+        $targetIds = normalizeMaterialTargetIds($body['classIds'] ?? null, $body['classId'] ?? 'ALL');
+        $colMeta = $getMaterialColMeta();
+        $joinedClassId = implode(',', $targetIds);
+        $dbClassId = strlen($joinedClassId) <= $colMeta['maxClassIdLen'] ? $joinedClassId : $targetIds[0];
+        $targetJson = json_encode($targetIds, JSON_UNESCAPED_UNICODE);
         $cover = normalizeMediaUrl((string)($body['coverImage'] ?? ''));
-        $pdo->prepare(
-            'INSERT INTO `materials` (`id`, `title`, `subject`, `class_id`, `type`, `summary`, `content`, `resource_url`, `cover_image`, `author_name`, `published_at`)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
-            $id, $title, $subject, trim((string)($body['classId'] ?? 'ALL')) ?: 'ALL', $type,
-            trim((string)($body['summary'] ?? '')),
-            trim((string)($body['content'] ?? '')),
-            $resourceUrl,
-            $cover !== '' ? $cover : null,
-            trim((string)($body['authorName'] ?? 'Guru Mata Pelajaran')) ?: 'Guru Mata Pelajaran',
-            todayIso(),
-        ]);
+        if ($colMeta['hasTargetCol']) {
+            $pdo->prepare(
+                'INSERT INTO `materials` (`id`, `title`, `subject`, `class_id`, `target_class_ids`, `type`, `summary`, `content`, `resource_url`, `cover_image`, `author_name`, `published_at`)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([
+                $id, $title, $subject, $dbClassId, $targetJson, $type,
+                trim((string)($body['summary'] ?? '')),
+                trim((string)($body['content'] ?? '')),
+                $resourceUrl,
+                $cover !== '' ? $cover : null,
+                trim((string)($body['authorName'] ?? 'Guru Mata Pelajaran')) ?: 'Guru Mata Pelajaran',
+                todayIso(),
+            ]);
+        } else {
+            $pdo->prepare(
+                'INSERT INTO `materials` (`id`, `title`, `subject`, `class_id`, `type`, `summary`, `content`, `resource_url`, `cover_image`, `author_name`, `published_at`)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([
+                $id, $title, $subject, $dbClassId, $type,
+                trim((string)($body['summary'] ?? '')),
+                trim((string)($body['content'] ?? '')),
+                $resourceUrl,
+                $cover !== '' ? $cover : null,
+                trim((string)($body['authorName'] ?? 'Guru Mata Pelajaran')) ?: 'Guru Mata Pelajaran',
+                todayIso(),
+            ]);
+        }
         jsonResponse(['ok' => true, 'id' => $id], 201);
     }
 
@@ -1612,31 +1659,63 @@ try {
         if (in_array($type, ['Video Penjelasan', 'Latihan Soal'], true) && $resourceUrl === '') {
             jsonResponse(['error' => 'URL tautan wajib diisi untuk ' . $type . '.'], 400);
         }
+        $targetIds = normalizeMaterialTargetIds($body['classIds'] ?? null, $body['classId'] ?? 'ALL');
+        $colMeta = $getMaterialColMeta();
+        $joinedClassId = implode(',', $targetIds);
+        $dbClassId = strlen($joinedClassId) <= $colMeta['maxClassIdLen'] ? $joinedClassId : $targetIds[0];
+        $targetJson = json_encode($targetIds, JSON_UNESCAPED_UNICODE);
         $cover = normalizeMediaUrl((string)($body['coverImage'] ?? ''));
         $authorName = trim((string)($body['authorName'] ?? ''));
-        if ($authorName !== '') {
-            $pdo->prepare(
-                'UPDATE `materials` SET `title`=?, `subject`=?, `class_id`=?, `type`=?, `summary`=?, `content`=?, `resource_url`=?, `cover_image`=?, `author_name`=? WHERE `id`=?'
-            )->execute([
-                $title, $subject, trim((string)($body['classId'] ?? 'ALL')) ?: 'ALL', $type,
-                trim((string)($body['summary'] ?? '')),
-                trim((string)($body['content'] ?? '')),
-                $resourceUrl,
-                $cover !== '' ? $cover : null,
-                $authorName,
-                $id,
-            ]);
+        if ($colMeta['hasTargetCol']) {
+            if ($authorName !== '') {
+                $pdo->prepare(
+                    'UPDATE `materials` SET `title`=?, `subject`=?, `class_id`=?, `target_class_ids`=?, `type`=?, `summary`=?, `content`=?, `resource_url`=?, `cover_image`=?, `author_name`=? WHERE `id`=?'
+                )->execute([
+                    $title, $subject, $dbClassId, $targetJson, $type,
+                    trim((string)($body['summary'] ?? '')),
+                    trim((string)($body['content'] ?? '')),
+                    $resourceUrl,
+                    $cover !== '' ? $cover : null,
+                    $authorName,
+                    $id,
+                ]);
+            } else {
+                $pdo->prepare(
+                    'UPDATE `materials` SET `title`=?, `subject`=?, `class_id`=?, `target_class_ids`=?, `type`=?, `summary`=?, `content`=?, `resource_url`=?, `cover_image`=? WHERE `id`=?'
+                )->execute([
+                    $title, $subject, $dbClassId, $targetJson, $type,
+                    trim((string)($body['summary'] ?? '')),
+                    trim((string)($body['content'] ?? '')),
+                    $resourceUrl,
+                    $cover !== '' ? $cover : null,
+                    $id,
+                ]);
+            }
         } else {
-            $pdo->prepare(
-                'UPDATE `materials` SET `title`=?, `subject`=?, `class_id`=?, `type`=?, `summary`=?, `content`=?, `resource_url`=?, `cover_image`=? WHERE `id`=?'
-            )->execute([
-                $title, $subject, trim((string)($body['classId'] ?? 'ALL')) ?: 'ALL', $type,
-                trim((string)($body['summary'] ?? '')),
-                trim((string)($body['content'] ?? '')),
-                $resourceUrl,
-                $cover !== '' ? $cover : null,
-                $id,
-            ]);
+            if ($authorName !== '') {
+                $pdo->prepare(
+                    'UPDATE `materials` SET `title`=?, `subject`=?, `class_id`=?, `type`=?, `summary`=?, `content`=?, `resource_url`=?, `cover_image`=?, `author_name`=? WHERE `id`=?'
+                )->execute([
+                    $title, $subject, $dbClassId, $type,
+                    trim((string)($body['summary'] ?? '')),
+                    trim((string)($body['content'] ?? '')),
+                    $resourceUrl,
+                    $cover !== '' ? $cover : null,
+                    $authorName,
+                    $id,
+                ]);
+            } else {
+                $pdo->prepare(
+                    'UPDATE `materials` SET `title`=?, `subject`=?, `class_id`=?, `type`=?, `summary`=?, `content`=?, `resource_url`=?, `cover_image`=? WHERE `id`=?'
+                )->execute([
+                    $title, $subject, $dbClassId, $type,
+                    trim((string)($body['summary'] ?? '')),
+                    trim((string)($body['content'] ?? '')),
+                    $resourceUrl,
+                    $cover !== '' ? $cover : null,
+                    $id,
+                ]);
+            }
         }
         jsonResponse(['ok' => true]);
     }
@@ -1648,6 +1727,7 @@ try {
         $mStmt->execute([$id]);
         $mRow = $mStmt->fetch(PDO::FETCH_ASSOC);
         if ($mRow) {
+            $delTargetIds = normalizeMaterialTargetIds($mRow['target_class_ids'] ?? null, $mRow['class_id'] ?? 'ALL');
             sksdArchiveDeletedItem(
                 'material',
                 'Materi Belajar',
@@ -1659,7 +1739,8 @@ try {
                     'id' => $mRow['id'],
                     'title' => $mRow['title'],
                     'subject' => $mRow['subject'],
-                    'classId' => $mRow['class_id'],
+                    'classId' => implode(',', $delTargetIds),
+                    'classIds' => $delTargetIds,
                     'type' => $mRow['type'],
                     'summary' => $mRow['summary'],
                     'content' => $mRow['content'],
@@ -2109,63 +2190,249 @@ try {
         $requireStaff();
         $records = $body['records'] ?? [];
         if (!is_array($records)) jsonResponse(['error' => 'Format data nilai STS tidak valid.'], 400);
+
+        Database::ensureSchemaColumns($pdo);
+
+        $maxIdLen = 191;
+        $maxSubjLen = 191;
+        try {
+            $colStmt = $pdo->query('SHOW COLUMNS FROM `sts_scores`');
+            if ($colStmt) {
+                while ($col = $colStmt->fetch(PDO::FETCH_ASSOC)) {
+                    $f = (string)($col['Field'] ?? '');
+                    $t = (string)($col['Type'] ?? '');
+                    if ($f === 'id' && preg_match('/varchar\((\d+)\)/i', $t, $m)) {
+                        $maxIdLen = max(16, (int)$m[1]);
+                    } elseif ($f === 'subject' && preg_match('/varchar\((\d+)\)/i', $t, $m)) {
+                        $maxSubjLen = max(16, (int)$m[1]);
+                    }
+                }
+                $colStmt->closeCursor();
+            }
+        } catch (Throwable $e) {
+            // Gunakan default aman
+        }
+
+        $normScore = static function ($v): ?int {
+            if ($v === null) return null;
+            $str = str_replace(',', '.', trim((string)$v));
+            if ($str === '' || !is_numeric($str)) return null;
+            return max(0, min(100, (int)round((float)$str)));
+        };
+
         $stmt = $pdo->prepare(
             'REPLACE INTO `sts_scores` (`id`,`student_id`,`class_id`,`academic_year`,`semester`,`subject`,`tp1`,`tp2`,`tp3`,`kkm`,`score`,`competency_note`,`updated_at`)
              VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
         );
-        $normScore = static function ($v): ?int {
-            if ($v === null || trim((string)$v) === '' || !is_numeric($v)) return null;
-            return max(0, min(100, (int)round((float)$v)));
-        };
+        $delExistingStmt = $pdo->prepare(
+            'DELETE FROM `sts_scores` WHERE `student_id` = ? AND `class_id` = ? AND `academic_year` = ? AND `semester` = ? AND `subject` = ?'
+        );
+
+        $savedCount = 0;
         $pdo->beginTransaction();
-        foreach ($records as $inc) {
-            $classId = (string)($inc['classId'] ?? '');
-            $studentId = (string)($inc['studentId'] ?? '');
-            $subject = trim((string)($inc['subject'] ?? ''));
-            if ($classId === '' || $studentId === '' || $subject === '') continue;
-            $sem = ($inc['semester'] ?? '') === 'Semester 2 (Genap)' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
-            $ay = trim((string)($inc['academicYear'] ?? '2026/2027')) ?: '2026/2027';
-            $id = "{$classId}__{$ay}__{$sem}__{$subject}__{$studentId}";
-            $stmt->execute([
-                $id, $studentId, $classId, $ay, $sem, $subject,
-                $normScore($inc['tp1'] ?? null), $normScore($inc['tp2'] ?? null), $normScore($inc['tp3'] ?? null),
-                max(0, min(100, (int)($inc['kkm'] ?? 75))),
-                $normScore($inc['score'] ?? null),
-                trim((string)($inc['competencyNote'] ?? '')),
-                nowIso(),
-            ]);
+        try {
+            foreach ($records as $inc) {
+                if (!is_array($inc)) continue;
+                $classId = trim((string)($inc['classId'] ?? ''));
+                $studentId = trim((string)($inc['studentId'] ?? ''));
+                $subject = trim((string)($inc['subject'] ?? ''));
+                if ($classId === '' || $studentId === '' || $subject === '') continue;
+                if (strlen($subject) > $maxSubjLen) {
+                    $subject = function_exists('mb_substr') ? mb_substr($subject, 0, $maxSubjLen) : substr($subject, 0, $maxSubjLen);
+                }
+                $sem = ($inc['semester'] ?? '') === 'Semester 2 (Genap)' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
+                $ay = trim((string)($inc['academicYear'] ?? '2026/2027')) ?: '2026/2027';
+                $canonicalId = "{$classId}__{$ay}__{$sem}__{$subject}__{$studentId}";
+                $dbId = strlen($canonicalId) <= $maxIdLen
+                    ? $canonicalId
+                    : ('sts_' . substr(sha1($canonicalId), 0, min(40, max(12, $maxIdLen - 4))));
+                // Pastikan tidak ada duplikat dengan ID lama maupun ID baru
+                $delExistingStmt->execute([$studentId, $classId, $ay, $sem, $subject]);
+                $rawKkm = $inc['kkm'] ?? 75;
+                $kkmStr = str_replace(',', '.', trim((string)$rawKkm));
+                $kkmVal = ($kkmStr !== '' && is_numeric($kkmStr) && (float)$kkmStr > 0)
+                    ? max(0, min(100, (int)round((float)$kkmStr)))
+                    : 75;
+                $stmt->execute([
+                    $dbId,
+                    $studentId,
+                    $classId,
+                    $ay,
+                    $sem,
+                    $subject,
+                    $normScore($inc['tp1'] ?? null),
+                    $normScore($inc['tp2'] ?? null),
+                    $normScore($inc['tp3'] ?? null),
+                    $kkmVal,
+                    $normScore($inc['score'] ?? null),
+                    trim((string)($inc['competencyNote'] ?? '')),
+                    nowIso(),
+                ]);
+                $savedCount++;
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            jsonResponse(['error' => 'Gagal menyimpan data nilai STS ke database: ' . $e->getMessage()], 500);
         }
-        $pdo->commit();
-        jsonResponse(['ok' => true, 'count' => count($records)]);
+        jsonResponse(['ok' => true, 'count' => $savedCount]);
+    }
+
+    if ($action === 'sts_scores_delete_bulk' && $method === 'POST') {
+        $requireStaff();
+        Database::ensureSchemaColumns($pdo);
+
+        $scope = trim((string)($body['scope'] ?? 'subject'));
+        if (!in_array($scope, ['subject', 'class', 'all'], true)) {
+            $scope = 'subject';
+        }
+        $classId = trim((string)($body['classId'] ?? ''));
+        $academicYear = trim((string)($body['academicYear'] ?? ''));
+        $semester = trim((string)($body['semester'] ?? ''));
+        $subject = trim((string)($body['subject'] ?? ''));
+
+        if ($scope === 'subject' && ($classId === '' || $subject === '')) {
+            jsonResponse(['error' => 'Kelas dan mata pelajaran wajib dipilih untuk menghapus data nilai STS.'], 400);
+        }
+        if ($scope === 'class' && $classId === '') {
+            jsonResponse(['error' => 'Kelas wajib dipilih untuk menghapus data nilai STS kelas.'], 400);
+        }
+
+        $snapSections = SchoolRepository::getStateForSections(['classes', 'stsScores']);
+        $allSts = is_array($snapSections['stsScores'] ?? null) ? $snapSections['stsScores'] : [];
+        $matchesTarget = static function (array $r) use ($scope, $classId, $academicYear, $semester, $subject): bool {
+            if ($scope === 'all') return true;
+            if (trim((string)($r['classId'] ?? '')) !== $classId) return false;
+            if ($academicYear !== '' && trim((string)($r['academicYear'] ?? '')) !== $academicYear) return false;
+            if ($semester !== '' && trim((string)($r['semester'] ?? '')) !== $semester) return false;
+            if ($scope === 'subject' && trim((string)($r['subject'] ?? '')) !== $subject) return false;
+            return true;
+        };
+        $targetRecords = array_values(array_filter($allSts, $matchesTarget));
+        $count = count($targetRecords);
+
+        if ($count > 0) {
+            $className = $classId;
+            if ($classId !== '') {
+                foreach (($snapSections['classes'] ?? []) as $c) {
+                    if ((string)($c['id'] ?? '') === $classId) {
+                        $className = (string)($c['name'] ?? $classId);
+                        break;
+                    }
+                }
+            }
+            $periodNote = trim(($academicYear !== '' ? $academicYear : '') . ($semester !== '' ? ($academicYear !== '' ? " · {$semester}" : $semester) : ''));
+            if ($scope === 'subject') {
+                $title = "Hapus Nilai STS {$subject} Kelas {$className}" . ($periodNote !== '' ? " ({$periodNote})" : '') . " ({$count} siswa)";
+                $detail = "{$count} catatan nilai STS mata pelajaran {$subject} kelas {$className}" . ($periodNote !== '' ? " ({$periodNote})" : '');
+            } elseif ($scope === 'class') {
+                $title = "Hapus Semua Nilai STS Kelas {$className}" . ($periodNote !== '' ? " ({$periodNote})" : '') . " ({$count} data)";
+                $detail = "{$count} catatan nilai STS seluruh mata pelajaran pada kelas {$className}" . ($periodNote !== '' ? " ({$periodNote})" : '');
+            } else {
+                $title = "Hapus Semua Data Nilai STS ({$count} data)";
+                $detail = "{$count} catatan nilai STS di seluruh kelas, semester, dan mata pelajaran";
+            }
+            sksdArchiveDeletedItem(
+                'sts-scores-bulk',
+                'Nilai STS',
+                $title,
+                $detail,
+                $count,
+                (string)($me['name'] ?? $me['username'] ?? 'Administrator'),
+                ['stsScores' => $targetRecords]
+            );
+        }
+
+        try {
+            if ($scope === 'all') {
+                $pdo->exec('DELETE FROM `sts_scores`');
+            } else {
+                $conds = ['`class_id` = ?'];
+                $params = [$classId];
+                if ($academicYear !== '') {
+                    $conds[] = '`academic_year` = ?';
+                    $params[] = $academicYear;
+                }
+                if ($semester !== '') {
+                    $conds[] = '`semester` = ?';
+                    $params[] = $semester;
+                }
+                if ($scope === 'subject') {
+                    $conds[] = '`subject` = ?';
+                    $params[] = $subject;
+                }
+                $pdo->prepare('DELETE FROM `sts_scores` WHERE ' . implode(' AND ', $conds))->execute($params);
+            }
+        } catch (Throwable $e) {
+            jsonResponse(['error' => 'Gagal menghapus data nilai STS: ' . $e->getMessage()], 500);
+        }
+        jsonResponse(['ok' => true, 'deletedCount' => $count]);
     }
 
     if ($action === 'sts_attendance_save_bulk' && $method === 'POST') {
         $requireStaff();
         $records = $body['records'] ?? [];
         if (!is_array($records)) jsonResponse(['error' => 'Format data ketidakhadiran STS tidak valid.'], 400);
+
+        Database::ensureSchemaColumns($pdo);
+
+        $maxIdLen = 191;
+        try {
+            $colStmt = $pdo->query("SHOW COLUMNS FROM `sts_attendance` LIKE 'id'");
+            if ($colStmt) {
+                $col = $colStmt->fetch(PDO::FETCH_ASSOC);
+                if ($col && preg_match('/varchar\((\d+)\)/i', (string)($col['Type'] ?? ''), $m)) {
+                    $maxIdLen = max(16, (int)$m[1]);
+                }
+                $colStmt->closeCursor();
+            }
+        } catch (Throwable $e) {
+            // ignore
+        }
+
         $stmt = $pdo->prepare(
             'REPLACE INTO `sts_attendance` (`id`,`student_id`,`class_id`,`academic_year`,`semester`,`sakit`,`izin`,`alpha`,`homeroom_note`,`updated_at`)
              VALUES (?,?,?,?,?,?,?,?,?,?)'
         );
+        $delExistingStmt = $pdo->prepare(
+            'DELETE FROM `sts_attendance` WHERE `student_id` = ? AND `class_id` = ? AND `academic_year` = ? AND `semester` = ?'
+        );
+
+        $savedCount = 0;
         $pdo->beginTransaction();
-        foreach ($records as $inc) {
-            $classId = (string)($inc['classId'] ?? '');
-            $studentId = (string)($inc['studentId'] ?? '');
-            if ($classId === '' || $studentId === '') continue;
-            $sem = ($inc['semester'] ?? '') === 'Semester 2 (Genap)' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
-            $ay = trim((string)($inc['academicYear'] ?? '2026/2027')) ?: '2026/2027';
-            $id = "{$classId}__{$ay}__{$sem}__{$studentId}";
-            $stmt->execute([
-                $id, $studentId, $classId, $ay, $sem,
-                max(0, (int)($inc['sakit'] ?? 0)),
-                max(0, (int)($inc['izin'] ?? 0)),
-                max(0, (int)($inc['alpha'] ?? 0)),
-                trim((string)($inc['homeroomNote'] ?? '')),
-                nowIso(),
-            ]);
+        try {
+            foreach ($records as $inc) {
+                if (!is_array($inc)) continue;
+                $classId = trim((string)($inc['classId'] ?? ''));
+                $studentId = trim((string)($inc['studentId'] ?? ''));
+                if ($classId === '' || $studentId === '') continue;
+                $sem = ($inc['semester'] ?? '') === 'Semester 2 (Genap)' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
+                $ay = trim((string)($inc['academicYear'] ?? '2026/2027')) ?: '2026/2027';
+                $canonicalId = "{$classId}__{$ay}__{$sem}__{$studentId}";
+                $dbId = strlen($canonicalId) <= $maxIdLen
+                    ? $canonicalId
+                    : ('sta_' . substr(sha1($canonicalId), 0, min(40, max(12, $maxIdLen - 4))));
+                $delExistingStmt->execute([$studentId, $classId, $ay, $sem]);
+                $stmt->execute([
+                    $dbId, $studentId, $classId, $ay, $sem,
+                    max(0, (int)($inc['sakit'] ?? 0)),
+                    max(0, (int)($inc['izin'] ?? 0)),
+                    max(0, (int)($inc['alpha'] ?? 0)),
+                    trim((string)($inc['homeroomNote'] ?? '')),
+                    nowIso(),
+                ]);
+                $savedCount++;
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            jsonResponse(['error' => 'Gagal menyimpan data ketidakhadiran STS: ' . $e->getMessage()], 500);
         }
-        $pdo->commit();
-        jsonResponse(['ok' => true, 'count' => count($records)]);
+        jsonResponse(['ok' => true, 'count' => $savedCount]);
     }
 
     if ($action === 'sts_settings_save' && $method === 'POST') {

@@ -523,6 +523,11 @@ function sksdRestoreTrashItem(string $id): string
             $incoming = is_array($payload['semesterScores'] ?? null) ? $payload['semesterScores'] : [];
             $sts['semesterScores'] = sksdUpsertJsonList($sts['semesterScores'] ?? [], $incoming);
             Database::writeJsonShard('sts', $sts);
+        } elseif ($entityType === 'sts-scores-bulk' || $entityType === 'sts_scores_bulk') {
+            $sts = Database::readJsonShard('sts');
+            $incoming = is_array($payload['stsScores'] ?? null) ? $payload['stsScores'] : [];
+            $sts['stsScores'] = sksdUpsertJsonList($sts['stsScores'] ?? [], $incoming);
+            Database::writeJsonShard('sts', $sts);
         } else {
             throw new RuntimeException('Tipe arsip tidak dikenali.');
         }
@@ -699,6 +704,9 @@ function sksdRestoreTrashItem(string $id): string
         } elseif ($entityType === 'semester-scores-bulk' || $entityType === 'semester_scores_bulk') {
             $list = is_array($payload['semesterScores'] ?? null) ? $payload['semesterScores'] : [];
             sksdMysqlInsertSemesterScores($pdo, $list);
+        } elseif ($entityType === 'sts-scores-bulk' || $entityType === 'sts_scores_bulk') {
+            $list = is_array($payload['stsScores'] ?? null) ? $payload['stsScores'] : [];
+            sksdMysqlInsertStsScores($pdo, $list);
         } else {
             throw new RuntimeException('Tipe arsip tidak dikenali.');
         }
@@ -849,12 +857,12 @@ function sksdEnsureAllTables(PDO $pdo): void
     ensureMysqlTruanciesTable($pdo);
     $pdo->exec('CREATE TABLE IF NOT EXISTS `grades` (`id` varchar(64) NOT NULL, `student_id` varchar(64) NOT NULL, `class_id` varchar(64) NOT NULL, `subject` varchar(128) NOT NULL, `tugas_json` text DEFAULT NULL, `ph_json` text DEFAULT NULL, `sts` int(11) DEFAULT NULL, `sas` int(11) DEFAULT NULL, `karakter_json` text DEFAULT NULL, `updated_at` datetime DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $pdo->exec('CREATE TABLE IF NOT EXISTS `katrol_configs` (`id` varchar(64) NOT NULL, `class_id` varchar(64) NOT NULL, `subject` varchar(128) NOT NULL, `sts_min` int(11) NOT NULL DEFAULT 75, `sts_max` int(11) NOT NULL DEFAULT 95, `sas_min` int(11) NOT NULL DEFAULT 75, `sas_max` int(11) NOT NULL DEFAULT 96, `scale_base` varchar(32) NOT NULL DEFAULT \'class\', PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
-    $pdo->exec('CREATE TABLE IF NOT EXISTS `materials` (`id` varchar(64) NOT NULL, `title` varchar(255) NOT NULL, `subject` varchar(128) NOT NULL, `class_id` varchar(64) NOT NULL, `type` varchar(64) NOT NULL, `summary` text DEFAULT NULL, `content` longtext DEFAULT NULL, `resource_url` text DEFAULT NULL, `cover_image` text DEFAULT NULL, `author_name` varchar(128) DEFAULT NULL, `published_at` varchar(32) DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS `materials` (`id` varchar(64) NOT NULL, `title` varchar(255) NOT NULL, `subject` varchar(128) NOT NULL, `class_id` varchar(255) NOT NULL, `target_class_ids` text DEFAULT NULL, `type` varchar(64) NOT NULL, `summary` text DEFAULT NULL, `content` longtext DEFAULT NULL, `resource_url` text DEFAULT NULL, `cover_image` text DEFAULT NULL, `author_name` varchar(128) DEFAULT NULL, `published_at` varchar(32) DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $pdo->exec('CREATE TABLE IF NOT EXISTS `curhat_entries` (`id` varchar(64) NOT NULL, `student_name` varchar(128) NOT NULL, `is_anonymous` tinyint(1) NOT NULL DEFAULT 0, `class_id` varchar(64) NOT NULL, `category` varchar(64) NOT NULL, `mood` varchar(64) NOT NULL, `message` text NOT NULL, `status` varchar(32) NOT NULL DEFAULT \'Menunggu\', `teacher_reply` text DEFAULT NULL, `replied_at` varchar(32) DEFAULT NULL, `created_at` varchar(32) DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $pdo->exec('CREATE TABLE IF NOT EXISTS `violation_rules` (`id` varchar(64) NOT NULL, `code` varchar(32) NOT NULL, `name` varchar(128) NOT NULL, `category` varchar(64) NOT NULL, `points` int(11) NOT NULL DEFAULT 5, `sanction_guide` text DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $pdo->exec('CREATE TABLE IF NOT EXISTS `discipline_records` (`id` varchar(64) NOT NULL, `date` varchar(32) NOT NULL, `class_id` varchar(64) NOT NULL, `student_id` varchar(64) NOT NULL, `rule_id` varchar(64) NOT NULL, `violation_name` varchar(128) NOT NULL, `category` varchar(64) NOT NULL, `points` int(11) NOT NULL DEFAULT 0, `description` text DEFAULT NULL, `reported_by` varchar(128) DEFAULT NULL, `follow_up_status` varchar(64) NOT NULL DEFAULT \'Belum Ditindak\', `follow_up_action` text DEFAULT NULL, `follow_up_date` varchar(32) DEFAULT NULL, `follow_up_by` varchar(128) DEFAULT NULL, `follow_up_attachments` longtext DEFAULT NULL, `created_at` datetime DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
-    $pdo->exec('CREATE TABLE IF NOT EXISTS `sts_scores` (`id` varchar(64) NOT NULL, `student_id` varchar(64) NOT NULL, `class_id` varchar(64) NOT NULL, `academic_year` varchar(32) NOT NULL, `semester` varchar(64) NOT NULL, `subject` varchar(128) NOT NULL, `tp1` int(11) DEFAULT NULL, `tp2` int(11) DEFAULT NULL, `tp3` int(11) DEFAULT NULL, `kkm` int(11) NOT NULL DEFAULT 75, `score` int(11) DEFAULT NULL, `competency_note` text DEFAULT NULL, `updated_at` datetime DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
-    $pdo->exec('CREATE TABLE IF NOT EXISTS `sts_attendance` (`id` varchar(64) NOT NULL, `student_id` varchar(64) NOT NULL, `class_id` varchar(64) NOT NULL, `academic_year` varchar(32) NOT NULL, `semester` varchar(64) NOT NULL, `sakit` int(11) NOT NULL DEFAULT 0, `izin` int(11) NOT NULL DEFAULT 0, `alpha` int(11) NOT NULL DEFAULT 0, `homeroom_note` text DEFAULT NULL, `updated_at` datetime DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS `sts_scores` (`id` varchar(191) NOT NULL, `student_id` varchar(64) NOT NULL, `class_id` varchar(64) NOT NULL, `academic_year` varchar(32) NOT NULL, `semester` varchar(64) NOT NULL, `subject` varchar(191) NOT NULL, `tp1` int(11) DEFAULT NULL, `tp2` int(11) DEFAULT NULL, `tp3` int(11) DEFAULT NULL, `kkm` int(11) NOT NULL DEFAULT 75, `score` int(11) DEFAULT NULL, `competency_note` text DEFAULT NULL, `updated_at` datetime DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    $pdo->exec('CREATE TABLE IF NOT EXISTS `sts_attendance` (`id` varchar(191) NOT NULL, `student_id` varchar(64) NOT NULL, `class_id` varchar(64) NOT NULL, `academic_year` varchar(32) NOT NULL, `semester` varchar(64) NOT NULL, `sakit` int(11) NOT NULL DEFAULT 0, `izin` int(11) NOT NULL DEFAULT 0, `alpha` int(11) NOT NULL DEFAULT 0, `homeroom_note` text DEFAULT NULL, `updated_at` datetime DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $pdo->exec('CREATE TABLE IF NOT EXISTS `schedules` (`id` varchar(64) NOT NULL, `class_id` varchar(64) NOT NULL, `day` varchar(32) NOT NULL, `time_slot` varchar(64) NOT NULL, `subject` varchar(160) NOT NULL, `teacher_name` varchar(160) DEFAULT NULL, `room` varchar(100) DEFAULT NULL, `note` text DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $pdo->exec('CREATE TABLE IF NOT EXISTS `journals` (`id` varchar(64) NOT NULL, `date` varchar(32) NOT NULL, `class_id` varchar(64) NOT NULL, `subject` varchar(160) NOT NULL, `teacher_name` varchar(160) DEFAULT NULL, `hour_number` varchar(64) DEFAULT NULL, `topic` text NOT NULL, `attendance_summary` text DEFAULT NULL, `notes` text DEFAULT NULL, `created_at` datetime DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     $pdo->exec('CREATE TABLE IF NOT EXISTS `teaching_modules` (`id` varchar(64) NOT NULL, `title` varchar(255) NOT NULL, `subject` varchar(160) NOT NULL, `grade_level` varchar(100) NOT NULL, `semester` varchar(32) NOT NULL DEFAULT \'Genap\', `allocated_hours` varchar(64) DEFAULT NULL, `topic` text NOT NULL, `learning_objectives` text DEFAULT NULL, `pancasila_dimensions` text DEFAULT NULL, `learning_model` varchar(160) DEFAULT NULL, `activities` text DEFAULT NULL, `assessment` text DEFAULT NULL, `file_url` text DEFAULT NULL, `author_name` varchar(160) DEFAULT NULL, `created_at` varchar(32) DEFAULT NULL, PRIMARY KEY (`id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
@@ -1184,7 +1192,10 @@ function sksdNormalizeMaterialsList(array $rows): array
     foreach ($rows as $m) {
         if (!is_array($m) || empty($m['id'])) continue;
         $cover = normalizeMediaUrl((string)($m['coverImage'] ?? ''));
+        $targetIds = normalizeMaterialTargetIds($m['classIds'] ?? null, $m['classId'] ?? 'ALL');
         $m['coverImage'] = $cover;
+        $m['classId'] = implode(',', $targetIds);
+        $m['classIds'] = $targetIds;
         $out[] = $m;
     }
     return $out;
@@ -1816,26 +1827,73 @@ function sksdMysqlInsertKatrol(PDO $pdo, array $rows): void
 function sksdMysqlInsertMaterials(PDO $pdo, array $rows): void
 {
     if (empty($rows)) return;
-    $stmt = $pdo->prepare(
-        'REPLACE INTO `materials` (`id`, `title`, `subject`, `class_id`, `type`, `summary`, `content`, `resource_url`, `cover_image`, `author_name`, `published_at`)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    );
+    $hasTargetCol = false;
+    $maxClassIdLen = 64;
+    try {
+        $cStmt = $pdo->query("SHOW COLUMNS FROM `materials`");
+        if ($cStmt) {
+            while ($col = $cStmt->fetch(PDO::FETCH_ASSOC)) {
+                $f = (string)($col['Field'] ?? '');
+                if ($f === 'target_class_ids') {
+                    $hasTargetCol = true;
+                } elseif ($f === 'class_id') {
+                    $t = (string)($col['Type'] ?? '');
+                    if (preg_match('/varchar\((\d+)\)/i', $t, $match)) {
+                        $maxClassIdLen = max(32, (int)$match[1]);
+                    }
+                }
+            }
+            $cStmt->closeCursor();
+        }
+    } catch (Throwable $e) {
+        // Fallback aman
+    }
+    $stmt = $hasTargetCol
+        ? $pdo->prepare(
+            'REPLACE INTO `materials` (`id`, `title`, `subject`, `class_id`, `target_class_ids`, `type`, `summary`, `content`, `resource_url`, `cover_image`, `author_name`, `published_at`)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )
+        : $pdo->prepare(
+            'REPLACE INTO `materials` (`id`, `title`, `subject`, `class_id`, `type`, `summary`, `content`, `resource_url`, `cover_image`, `author_name`, `published_at`)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
     foreach ($rows as $m) {
         if (!is_array($m) || empty($m['id'])) continue;
         $cover = normalizeMediaUrl((string)($m['coverImage'] ?? ''));
-        $stmt->execute([
-            (string)$m['id'],
-            (string)($m['title'] ?? ''),
-            (string)($m['subject'] ?? ''),
-            (string)($m['classId'] ?? 'ALL'),
-            (string)($m['type'] ?? 'Modul'),
-            (string)($m['summary'] ?? ''),
-            (string)($m['content'] ?? ''),
-            (string)($m['resourceUrl'] ?? ''),
-            $cover !== '' ? $cover : null,
-            (string)($m['authorName'] ?? 'Guru Mata Pelajaran'),
-            (string)($m['publishedAt'] ?? todayIso()),
-        ]);
+        $targetIds = normalizeMaterialTargetIds($m['classIds'] ?? null, $m['classId'] ?? 'ALL');
+        $joined = implode(',', $targetIds);
+        $dbClassId = strlen($joined) <= $maxClassIdLen ? $joined : $targetIds[0];
+        $targetJson = json_encode($targetIds, JSON_UNESCAPED_UNICODE);
+        if ($hasTargetCol) {
+            $stmt->execute([
+                (string)$m['id'],
+                (string)($m['title'] ?? ''),
+                (string)($m['subject'] ?? ''),
+                $dbClassId,
+                $targetJson,
+                (string)($m['type'] ?? 'Modul'),
+                (string)($m['summary'] ?? ''),
+                (string)($m['content'] ?? ''),
+                (string)($m['resourceUrl'] ?? ''),
+                $cover !== '' ? $cover : null,
+                (string)($m['authorName'] ?? 'Guru Mata Pelajaran'),
+                (string)($m['publishedAt'] ?? todayIso()),
+            ]);
+        } else {
+            $stmt->execute([
+                (string)$m['id'],
+                (string)($m['title'] ?? ''),
+                (string)($m['subject'] ?? ''),
+                $dbClassId,
+                (string)($m['type'] ?? 'Modul'),
+                (string)($m['summary'] ?? ''),
+                (string)($m['content'] ?? ''),
+                (string)($m['resourceUrl'] ?? ''),
+                $cover !== '' ? $cover : null,
+                (string)($m['authorName'] ?? 'Guru Mata Pelajaran'),
+                (string)($m['publishedAt'] ?? todayIso()),
+            ]);
+        }
     }
 }
 
@@ -2454,7 +2512,8 @@ function sksdGenerateSqlDump(): string
     $lines[] = '  `id` varchar(64) NOT NULL,';
     $lines[] = '  `title` varchar(255) NOT NULL,';
     $lines[] = '  `subject` varchar(128) NOT NULL,';
-    $lines[] = '  `class_id` varchar(64) NOT NULL,';
+    $lines[] = '  `class_id` varchar(255) NOT NULL,';
+    $lines[] = '  `target_class_ids` text DEFAULT NULL,';
     $lines[] = '  `type` varchar(64) NOT NULL,';
     $lines[] = '  `summary` text DEFAULT NULL,';
     $lines[] = '  `content` longtext DEFAULT NULL,';
@@ -2468,12 +2527,16 @@ function sksdGenerateSqlDump(): string
     foreach (($state['materials'] ?? []) as $m) {
         if (!is_array($m) || empty($m['id'])) continue;
         $cover = normalizeMediaUrl((string)($m['coverImage'] ?? ''));
-        $lines[] = 'INSERT INTO `materials` (`id`, `title`, `subject`, `class_id`, `type`, `summary`, `content`, `resource_url`, `cover_image`, `author_name`, `published_at`) VALUES (' .
+        $targetIds = normalizeMaterialTargetIds($m['classIds'] ?? null, $m['classId'] ?? 'ALL');
+        $joined = implode(',', $targetIds);
+        $targetJson = json_encode($targetIds, JSON_UNESCAPED_UNICODE);
+        $lines[] = 'INSERT INTO `materials` (`id`, `title`, `subject`, `class_id`, `target_class_ids`, `type`, `summary`, `content`, `resource_url`, `cover_image`, `author_name`, `published_at`) VALUES (' .
             implode(', ', [
                 sksdSqlQuote((string)$m['id']),
                 sksdSqlQuote((string)($m['title'] ?? '')),
                 sksdSqlQuote((string)($m['subject'] ?? '')),
-                sksdSqlQuote((string)($m['classId'] ?? 'ALL')),
+                sksdSqlQuote($joined),
+                sksdSqlQuote($targetJson),
                 sksdSqlQuote((string)($m['type'] ?? 'Modul')),
                 sksdSqlQuote((string)($m['summary'] ?? '')),
                 sksdSqlQuote((string)($m['content'] ?? '')),
@@ -2685,12 +2748,12 @@ function sksdGenerateSqlDump(): string
     // 14. sts_scores
     $lines[] = 'DROP TABLE IF EXISTS `sts_scores`;';
     $lines[] = 'CREATE TABLE `sts_scores` (';
-    $lines[] = '  `id` varchar(64) NOT NULL,';
+    $lines[] = '  `id` varchar(191) NOT NULL,';
     $lines[] = '  `student_id` varchar(64) NOT NULL,';
     $lines[] = '  `class_id` varchar(64) NOT NULL,';
     $lines[] = '  `academic_year` varchar(32) NOT NULL,';
     $lines[] = '  `semester` varchar(64) NOT NULL,';
-    $lines[] = '  `subject` varchar(128) NOT NULL,';
+    $lines[] = '  `subject` varchar(191) NOT NULL,';
     $lines[] = '  `tp1` int(11) DEFAULT NULL,';
     $lines[] = '  `tp2` int(11) DEFAULT NULL,';
     $lines[] = '  `tp3` int(11) DEFAULT NULL,';
@@ -2726,7 +2789,7 @@ function sksdGenerateSqlDump(): string
     // 15. sts_attendance
     $lines[] = 'DROP TABLE IF EXISTS `sts_attendance`;';
     $lines[] = 'CREATE TABLE `sts_attendance` (';
-    $lines[] = '  `id` varchar(64) NOT NULL,';
+    $lines[] = '  `id` varchar(191) NOT NULL,';
     $lines[] = '  `student_id` varchar(64) NOT NULL,';
     $lines[] = '  `class_id` varchar(64) NOT NULL,';
     $lines[] = '  `academic_year` varchar(32) NOT NULL,';

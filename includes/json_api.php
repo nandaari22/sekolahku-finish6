@@ -1615,11 +1615,13 @@ function handleJsonApiMutation(
         $lr = Database::readJsonShard('learning');
         $materials = $lr['materials'] ?? [];
         $id = uid('mat');
+        $targetIds = normalizeMaterialTargetIds($body['classIds'] ?? null, $body['classId'] ?? 'ALL');
         array_unshift($materials, [
             'id' => $id,
             'title' => $title,
             'subject' => $subject,
-            'classId' => trim((string)($body['classId'] ?? 'ALL')) ?: 'ALL',
+            'classId' => implode(',', $targetIds),
+            'classIds' => $targetIds,
             'type' => $type,
             'summary' => trim((string)($body['summary'] ?? '')),
             'content' => trim((string)($body['content'] ?? '')),
@@ -1649,6 +1651,7 @@ function handleJsonApiMutation(
         if (in_array($type, ['Video Penjelasan', 'Latihan Soal'], true) && $resourceUrl === '') {
             jsonResponse(['error' => 'URL tautan wajib diisi untuk ' . $type . '.'], 400);
         }
+        $targetIds = normalizeMaterialTargetIds($body['classIds'] ?? null, $body['classId'] ?? 'ALL');
         $lr = Database::readJsonShard('learning');
         foreach ($lr['materials'] as $i => $m) {
             if (($m['id'] ?? '') === $id) {
@@ -1656,7 +1659,8 @@ function handleJsonApiMutation(
                 $lr['materials'][$i] = array_merge($m, [
                     'title' => $title,
                     'subject' => $subject,
-                    'classId' => trim((string)($body['classId'] ?? 'ALL')) ?: 'ALL',
+                    'classId' => implode(',', $targetIds),
+                    'classIds' => $targetIds,
                     'type' => $type,
                     'summary' => trim((string)($body['summary'] ?? '')),
                     'content' => trim((string)($body['content'] ?? '')),
@@ -2489,17 +2493,25 @@ function handleJsonApiMutation(
             if (!empty($s['id'])) $indexById[(string)$s['id']] = $i;
         }
         $normScore = static function ($v): ?int {
-            if ($v === null || trim((string)$v) === '' || !is_numeric($v)) return null;
-            return max(0, min(100, (int)round((float)$v)));
+            if ($v === null) return null;
+            $str = str_replace(',', '.', trim((string)$v));
+            if ($str === '' || !is_numeric($str)) return null;
+            return max(0, min(100, (int)round((float)$str)));
         };
+        $savedCount = 0;
         foreach ($records as $inc) {
-            $classId = (string)($inc['classId'] ?? '');
-            $studentId = (string)($inc['studentId'] ?? '');
+            if (!is_array($inc)) continue;
+            $classId = trim((string)($inc['classId'] ?? ''));
+            $studentId = trim((string)($inc['studentId'] ?? ''));
             $subject = trim((string)($inc['subject'] ?? ''));
             if ($classId === '' || $studentId === '' || $subject === '') continue;
             $sem = ($inc['semester'] ?? '') === 'Semester 2 (Genap)' ? 'Semester 2 (Genap)' : 'Semester 1 (Ganjil)';
             $ay = trim((string)($inc['academicYear'] ?? '2026/2027')) ?: '2026/2027';
             $id = "{$classId}__{$ay}__{$sem}__{$subject}__{$studentId}";
+            $kkmStr = str_replace(',', '.', trim((string)($inc['kkm'] ?? '75')));
+            $kkmVal = ($kkmStr !== '' && is_numeric($kkmStr) && (float)$kkmStr > 0)
+                ? max(0, min(100, (int)round((float)$kkmStr)))
+                : 75;
             $item = [
                 'id' => $id,
                 'studentId' => $studentId,
@@ -2510,7 +2522,7 @@ function handleJsonApiMutation(
                 'tp1' => $normScore($inc['tp1'] ?? null),
                 'tp2' => $normScore($inc['tp2'] ?? null),
                 'tp3' => $normScore($inc['tp3'] ?? null),
-                'kkm' => max(0, min(100, (int)($inc['kkm'] ?? 75))),
+                'kkm' => $kkmVal,
                 'score' => $normScore($inc['score'] ?? null),
                 'competencyNote' => trim((string)($inc['competencyNote'] ?? '')),
                 'updatedAt' => date(DATE_ATOM),
@@ -2521,10 +2533,81 @@ function handleJsonApiMutation(
                 $indexById[$id] = count($scores);
                 $scores[] = $item;
             }
+            $savedCount++;
         }
         $sts['stsScores'] = $scores;
         Database::writeJsonShard('sts', $sts);
-        jsonResponse(['ok' => true, 'count' => count($records)]);
+        jsonResponse(['ok' => true, 'count' => $savedCount]);
+    }
+
+    if ($action === 'sts_scores_delete_bulk') {
+        $requireStaff();
+        $scope = trim((string)($body['scope'] ?? 'subject'));
+        if (!in_array($scope, ['subject', 'class', 'all'], true)) {
+            $scope = 'subject';
+        }
+        $classId = trim((string)($body['classId'] ?? ''));
+        $academicYear = trim((string)($body['academicYear'] ?? ''));
+        $semester = trim((string)($body['semester'] ?? ''));
+        $subject = trim((string)($body['subject'] ?? ''));
+
+        if ($scope === 'subject' && ($classId === '' || $subject === '')) {
+            jsonResponse(['error' => 'Kelas dan mata pelajaran wajib dipilih untuk menghapus data nilai STS.'], 400);
+        }
+        if ($scope === 'class' && $classId === '') {
+            jsonResponse(['error' => 'Kelas wajib dipilih untuk menghapus data nilai STS kelas.'], 400);
+        }
+
+        $sts = Database::readJsonShard('sts');
+        $allSts = is_array($sts['stsScores'] ?? null) ? $sts['stsScores'] : [];
+        $matchesTarget = static function (array $r) use ($scope, $classId, $academicYear, $semester, $subject): bool {
+            if ($scope === 'all') return true;
+            if (trim((string)($r['classId'] ?? '')) !== $classId) return false;
+            if ($academicYear !== '' && trim((string)($r['academicYear'] ?? '')) !== $academicYear) return false;
+            if ($semester !== '' && trim((string)($r['semester'] ?? '')) !== $semester) return false;
+            if ($scope === 'subject' && trim((string)($r['subject'] ?? '')) !== $subject) return false;
+            return true;
+        };
+        $targetRecords = array_values(array_filter($allSts, $matchesTarget));
+        $remainingRecords = array_values(array_filter($allSts, static fn (array $r): bool => !$matchesTarget($r)));
+        $count = count($targetRecords);
+
+        if ($count > 0) {
+            $m = Database::readJsonShard('master');
+            $className = $classId;
+            if ($classId !== '') {
+                foreach (($m['classes'] ?? []) as $c) {
+                    if ((string)($c['id'] ?? '') === $classId) {
+                        $className = (string)($c['name'] ?? $classId);
+                        break;
+                    }
+                }
+            }
+            $periodNote = trim(($academicYear !== '' ? $academicYear : '') . ($semester !== '' ? ($academicYear !== '' ? " · {$semester}" : $semester) : ''));
+            if ($scope === 'subject') {
+                $title = "Hapus Nilai STS {$subject} Kelas {$className}" . ($periodNote !== '' ? " ({$periodNote})" : '') . " ({$count} siswa)";
+                $detail = "{$count} catatan nilai STS mata pelajaran {$subject} kelas {$className}" . ($periodNote !== '' ? " ({$periodNote})" : '');
+            } elseif ($scope === 'class') {
+                $title = "Hapus Semua Nilai STS Kelas {$className}" . ($periodNote !== '' ? " ({$periodNote})" : '') . " ({$count} data)";
+                $detail = "{$count} catatan nilai STS seluruh mata pelajaran pada kelas {$className}" . ($periodNote !== '' ? " ({$periodNote})" : '');
+            } else {
+                $title = "Hapus Semua Data Nilai STS ({$count} data)";
+                $detail = "{$count} catatan nilai STS di seluruh kelas, semester, dan mata pelajaran";
+            }
+            sksdArchiveDeletedItem(
+                'sts-scores-bulk',
+                'Nilai STS',
+                $title,
+                $detail,
+                $count,
+                (string)($me['name'] ?? $me['username'] ?? 'Administrator'),
+                ['stsScores' => $targetRecords]
+            );
+        }
+
+        $sts['stsScores'] = $remainingRecords;
+        Database::writeJsonShard('sts', $sts);
+        jsonResponse(['ok' => true, 'deletedCount' => $count]);
     }
 
     if ($action === 'sts_attendance_save_bulk') {
