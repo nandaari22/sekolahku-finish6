@@ -606,13 +606,16 @@ export interface TkaPullPreviewResponse {
   items: TkaPullPreviewItem[];
 }
 
+export type TkaPullScope = 'class' | 'grade' | 'all';
+
 export interface TkaPullPayload {
   sourcePeriodId: string;
   sourceKey?: string;
   sourceSemesterFilter?: TkaSourceSemesterFilter;
   targetSlot: TkaSemesterSlot;
-  scope: 'class' | 'all';
+  scope: TkaPullScope;
   classId?: string;
+  gradeLevel?: '7' | '8' | '9';
   pullSemesterScores: boolean;
   carryOverPreviousTka: boolean;
   overwriteMode: 'fill-empty' | 'overwrite';

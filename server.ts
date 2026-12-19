@@ -9812,6 +9812,40 @@ async function startServer() {
     return isGenap ? 's2' : 's1';
   }
 
+  function normalizeTkaPullGradeLevel(raw: unknown): '7' | '8' | '9' | '' {
+    const s = String(raw ?? '').trim().toUpperCase();
+    if (s === '7' || s === 'VII' || s === 'GRADE7') return '7';
+    if (s === '8' || s === 'VIII' || s === 'GRADE8') return '8';
+    if (s === '9' || s === 'IX' || s === 'GRADE9') return '9';
+    return '';
+  }
+
+  function detectTkaClassGradeLevel(classObj: ClassRoom | undefined): '7' | '8' | '9' | null {
+    if (!classObj) return null;
+    const check = (raw?: string): '7' | '8' | '9' | 'OTHER' | null => {
+      const s = String(raw || '').trim().toUpperCase();
+      if (!s) return null;
+      if (/\b(XII|XI|X|12|11|10)\b/.test(s)) return 'OTHER';
+      if (/(?:^|[\s\-_/(])(IX|9)(?=[A-Z\s\-_/.)]|$)/.test(s) || /\bKELAS\s*(IX|9)\b/.test(s)) {
+        return '9';
+      }
+      if (/(?:^|[\s\-_/(])(VIII|8)(?=[A-Z\s\-_/.)]|$)/.test(s) || /\bKELAS\s*(VIII|8)\b/.test(s)) {
+        return '8';
+      }
+      if (/(?:^|[\s\-_/(])(VII|7)(?=[A-Z\s\-_/.)]|$)/.test(s) || /\bKELAS\s*(VII|7)\b/.test(s)) {
+        return '7';
+      }
+      if (/\b(VI|V|IV|III|II|I|[1-6])\b/.test(s)) return 'OTHER';
+      return null;
+    };
+    const fromGrade = check(classObj.gradeLevel);
+    if (fromGrade === '7' || fromGrade === '8' || fromGrade === '9') return fromGrade;
+    if (fromGrade === 'OTHER') return null;
+    const fromName = check(classObj.name);
+    if (fromName === '7' || fromName === '8' || fromName === '9') return fromName;
+    return null;
+  }
+
   function resolveSourceStudentIdsForTarget(
     targetStu: Student,
     sourceStudents: Student[]
@@ -10306,17 +10340,29 @@ async function startServer() {
     }
 
     const classIdParam = String(req.query.classId || 'ALL').trim();
+    const gradeLevelParam = normalizeTkaPullGradeLevel(req.query.gradeLevel);
+    const classById = new Map(state.classes.map((c) => [c.id, c]));
+    const matchingGradeClasses = gradeLevelParam
+      ? state.classes.filter((c) => detectTkaClassGradeLevel(c) === gradeLevelParam)
+      : [];
     const targetClassObj =
       classIdParam && classIdParam !== 'ALL'
         ? state.classes.find((c) => c.id === classIdParam)
+        : gradeLevelParam
+        ? matchingGradeClasses[0] || ({ gradeLevel: `Kelas ${gradeLevelParam}`, name: '' } as ClassRoom)
         : state.classes[0];
 
     const targetStudents = state.students
-      .filter(
-        (s) =>
-          s.status === 'Aktif' &&
-          (!classIdParam || classIdParam === 'ALL' || s.classId === classIdParam)
-      )
+      .filter((s) => {
+        if (s.status !== 'Aktif') return false;
+        if (classIdParam && classIdParam !== 'ALL') {
+          return s.classId === classIdParam;
+        }
+        if (gradeLevelParam) {
+          return detectTkaClassGradeLevel(classById.get(s.classId)) === gradeLevelParam;
+        }
+        return true;
+      })
       .sort((a, b) => a.name.localeCompare(b.name, 'id'));
 
     const classNameById = new Map(state.classes.map((c) => [c.id, c.name]));
@@ -10451,10 +10497,20 @@ async function startServer() {
     const targetSlot: TkaSemesterSlot = validSlots.includes(body.targetSlot as TkaSemesterSlot)
       ? (body.targetSlot as TkaSemesterSlot)
       : 's1';
-    const scope: 'class' | 'all' = body.scope === 'all' ? 'all' : 'class';
+    const rawScope = String(body.scope || 'class').trim();
+    const gradeLevelParam = normalizeTkaPullGradeLevel(body.gradeLevel);
+    const scope: 'class' | 'grade' | 'all' =
+      rawScope === 'grade'
+        ? 'grade'
+        : rawScope === 'all'
+        ? 'all'
+        : 'class';
     const classId = String(body.classId || '').trim();
     if (scope === 'class' && !classId) {
       return res.status(400).json({ error: 'Kelas target wajib dipilih.' });
+    }
+    if (scope === 'grade' && !gradeLevelParam) {
+      return res.status(400).json({ error: 'Tingkat kelas target (7, 8, atau 9) wajib dipilih.' });
     }
 
     const pullSemesterScores = body.pullSemesterScores !== false;
@@ -10466,11 +10522,22 @@ async function startServer() {
     }
     const overwrite = body.overwriteMode === 'overwrite';
 
-    const targetStudents = state.students.filter(
-      (s) => s.status === 'Aktif' && (scope === 'all' || s.classId === classId)
-    );
+    const classById = new Map(state.classes.map((c) => [c.id, c]));
+    const targetStudents = state.students.filter((s) => {
+      if (s.status !== 'Aktif') return false;
+      if (scope === 'all') return true;
+      if (scope === 'grade') {
+        return detectTkaClassGradeLevel(classById.get(s.classId)) === gradeLevelParam;
+      }
+      return s.classId === classId;
+    });
     if (targetStudents.length === 0) {
-      return res.status(400).json({ error: 'Tidak ada siswa aktif pada kelas/cakupan yang dipilih.' });
+      return res.status(400).json({
+        error:
+          scope === 'grade'
+            ? `Tidak ada siswa aktif pada kelas tingkat ${gradeLevelParam}.`
+            : 'Tidak ada siswa aktif pada kelas/cakupan yang dipilih.',
+      });
     }
 
     const activePakClassSet = new Set(

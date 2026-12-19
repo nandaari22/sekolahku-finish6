@@ -122,7 +122,7 @@ export function TkaPullModal({
   const [sourceSemesterFilter, setSourceSemesterFilter] =
     useState<TkaSourceSemesterFilter>('ALL');
 
-  const [scope, setScope] = useState<'class' | 'all'>('class');
+  const [scope, setScope] = useState<'class' | 'grade7' | 'grade8' | 'grade9'>('class');
   const [targetSlot, setTargetSlot] = useState<TkaSemesterSlot>('s1');
   const [slotEditedManually, setSlotEditedManually] = useState(false);
   const [pullSemesterScores, setPullSemesterScores] = useState(true);
@@ -139,7 +139,7 @@ export function TkaPullModal({
     setLoadingSources(true);
     setSourceSearch('');
     setSourceSemesterFilter('ALL');
-    setScope(selectedClass?.id ? 'class' : 'all');
+    setScope(selectedClass?.id ? 'class' : 'grade7');
     setSlotEditedManually(false);
     setPullSemesterScores(true);
     setOverwriteMode('overwrite');
@@ -205,6 +205,14 @@ export function TkaPullModal({
     let cancelled = false;
     setLoadingPreview(true);
     setError('');
+    const selectedGradeLevel: '7' | '8' | '9' | undefined =
+      scope === 'grade7'
+        ? '7'
+        : scope === 'grade8'
+        ? '8'
+        : scope === 'grade9'
+        ? '9'
+        : undefined;
     const classQuery = scope === 'class' && selectedClass?.id ? selectedClass.id : 'ALL';
     const targetPeriodId = selectedSource?.periodId || activeAcademicYearId || 'active';
 
@@ -212,6 +220,7 @@ export function TkaPullModal({
       .getTkaPullPreview(targetPeriodId, classQuery, {
         sourceKey,
         sourceSemesterFilter,
+        gradeLevel: selectedGradeLevel,
       })
       .then((res) => {
         if (cancelled) return;
@@ -269,13 +278,22 @@ export function TkaPullModal({
     setSubmitting(true);
     setError('');
     try {
+      const selectedGradeLevel: '7' | '8' | '9' | undefined =
+        scope === 'grade7'
+          ? '7'
+          : scope === 'grade8'
+          ? '8'
+          : scope === 'grade9'
+          ? '9'
+          : undefined;
       const res = await api.pullTkaFromSemester({
         sourcePeriodId: selectedSource?.periodId || activeAcademicYearId || 'active',
         sourceKey,
         sourceSemesterFilter,
         targetSlot,
-        scope,
+        scope: scope === 'class' ? 'class' : 'grade',
         classId: scope === 'class' ? selectedClass?.id : undefined,
+        gradeLevel: selectedGradeLevel,
         pullSemesterScores,
         carryOverPreviousTka: !isSameAsActive && carryOverPreviousTka,
         overwriteMode,
@@ -436,7 +454,10 @@ export function TkaPullModal({
                         type="radio"
                         name="tkaPullScope"
                         checked={scope === 'class'}
-                        onChange={() => setScope('class')}
+                        onChange={() => {
+                          setScope('class');
+                          setSlotEditedManually(false);
+                        }}
                         className="text-blue-600"
                       />
                       <span className="font-medium text-slate-800">
@@ -444,16 +465,24 @@ export function TkaPullModal({
                       </span>
                     </label>
                   )}
-                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="tkaPullScope"
-                      checked={scope === 'all'}
-                      onChange={() => setScope('all')}
-                      className="text-blue-600"
-                    />
-                    <span className="font-medium text-slate-800">Semua Kelas Aktif</span>
-                  </label>
+                  {(['7', '8', '9'] as const).map((lvl) => {
+                    const scopeVal = (`grade${lvl}` as 'grade7' | 'grade8' | 'grade9');
+                    return (
+                      <label key={lvl} className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="tkaPullScope"
+                          checked={scope === scopeVal}
+                          onChange={() => {
+                            setScope(scopeVal);
+                            setSlotEditedManually(false);
+                          }}
+                          className="text-blue-600"
+                        />
+                        <span className="font-medium text-slate-800">Kelas Tingkat {lvl}</span>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -580,7 +609,9 @@ export function TkaPullModal({
               </div>
             ) : items.length === 0 ? (
               <div className="py-10 text-center text-xs text-slate-500">
-                Tidak ada siswa aktif pada cakupan yang dipilih.
+                {scope === 'class'
+                  ? 'Tidak ada siswa aktif pada kelas yang dipilih.'
+                  : `Tidak ada siswa aktif pada kelas tingkat ${scope.replace('grade', '')}.`}
               </div>
             ) : (
               <div className="overflow-x-auto max-h-[300px]">

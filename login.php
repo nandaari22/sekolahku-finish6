@@ -330,7 +330,7 @@ $gradeLevels = getGradeLevelOptions($classes);
   </aside>
   </div>
 
-  <main class="relative z-10 w-full max-w-[740px] space-y-4 py-1 sm:py-3">
+  <main class="relative z-10 w-full max-w-[460px] space-y-4 py-1 sm:py-3">
     <!-- School Logo & Brand Header -->
     <header class="text-center space-y-2">
       <div id="school-logo-wrap" class="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/95 backdrop-blur-md border border-indigo-100 shadow-md shadow-indigo-950/10 p-1.5 mx-auto overflow-hidden">
@@ -370,12 +370,57 @@ $gradeLevels = getGradeLevelOptions($classes);
       </div>
     <?php endif; ?>
 
-    <!-- Dual Portal Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-      <!-- PORTAL 1: PENGAJAR, STAF & ADMIN -->
-      <section class="bg-white/95 backdrop-blur-xl border border-indigo-100/90 rounded-2xl shadow-lg shadow-indigo-950/8 overflow-hidden flex flex-col">
-        <div class="h-1.5 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600"></div>
-        <div class="p-4 sm:p-5 flex-1 flex flex-col">
+    <!-- Unified Single Login Card with Portal Selector -->
+    <section class="bg-white/95 backdrop-blur-xl border border-indigo-100/90 rounded-2xl shadow-lg shadow-indigo-950/8 overflow-hidden flex flex-col">
+      <div id="portal-top-accent" class="h-1.5 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 transition-colors"></div>
+
+      <div class="p-4 sm:p-5 flex-1 flex flex-col">
+        <!-- Segmented Portal Switcher -->
+        <div
+          role="tablist"
+          aria-label="Pilih Portal Login"
+          class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100/90 border border-slate-200/70 mb-4"
+        >
+          <button
+            type="button"
+            id="portal-tab-staff"
+            role="tab"
+            aria-selected="true"
+            aria-controls="portal-panel-staff"
+            onclick="switchLoginPortal('staff')"
+            class="flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border bg-white text-indigo-700 border-indigo-100 shadow-sm"
+          >
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+            <span class="min-w-0 leading-tight">
+              <span class="block text-[11px] font-bold truncate">Pengajar &amp; Admin</span>
+              <span id="portal-tab-staff-sub" class="block text-[9px] truncate text-indigo-500">Admin · Guru · Sekretaris</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            id="portal-tab-student"
+            role="tab"
+            aria-selected="false"
+            aria-controls="portal-panel-student"
+            onclick="switchLoginPortal('student')"
+            class="flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border text-slate-600 hover:text-slate-900 border-transparent"
+          >
+            <i data-lucide="book-open-check" class="w-4 h-4 shrink-0"></i>
+            <span class="min-w-0 leading-tight">
+              <span class="block text-[11px] font-bold truncate">Peserta Didik</span>
+              <span id="portal-tab-student-sub" class="block text-[9px] truncate text-slate-400">Akun Siswa</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- PANEL 1: PENGAJAR, STAF & ADMIN -->
+        <div
+          id="portal-panel-staff"
+          role="tabpanel"
+          aria-labelledby="portal-tab-staff"
+          class="flex-1 flex flex-col"
+        >
           <div class="flex items-center gap-2.5 mb-2">
             <div class="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
               <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -387,7 +432,7 @@ $gradeLevels = getGradeLevelOptions($classes);
           </div>
 
           <p class="text-[11px] text-slate-600 leading-snug mb-3.5">
-            Masuk menggunakan akun guru, sekretaris kelas, atau administrator untuk mengelola sistem sekolah.
+            Masuk menggunakan akun administrator, guru, atau sekretaris kelas untuk mengelola sistem sekolah.
           </p>
 
           <div id="staff-error" role="alert" class="hidden mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-[11px] font-medium text-rose-700"></div>
@@ -484,12 +529,14 @@ $gradeLevels = getGradeLevelOptions($classes);
             </button>
           </form>
         </div>
-      </section>
 
-      <!-- PORTAL 2: PESERTA DIDIK -->
-      <section class="bg-white/95 backdrop-blur-xl border border-indigo-100/90 rounded-2xl shadow-lg shadow-indigo-950/8 overflow-hidden flex flex-col">
-        <div class="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500"></div>
-        <div class="p-4 sm:p-5 flex-1 flex flex-col">
+        <!-- PANEL 2: PESERTA DIDIK -->
+        <div
+          id="portal-panel-student"
+          role="tabpanel"
+          aria-labelledby="portal-tab-student"
+          class="hidden flex-1 flex flex-col"
+        >
           <div class="flex items-center gap-2.5 mb-2">
             <div class="w-9 h-9 rounded-lg bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center shrink-0">
               <i data-lucide="book-open-check" class="w-4 h-4"></i>
@@ -501,7 +548,7 @@ $gradeLevels = getGradeLevelOptions($classes);
           </div>
 
           <p id="portal-header-desc" class="text-[11px] text-slate-600 leading-snug mb-3.5">
-            Akses cepat peserta didik tanpa kata sandi untuk membuka layanan kelas, rapor, dan ruang aspirasi.
+            Masuk menggunakan akun siswa tanpa kata sandi untuk membuka layanan kelas, rapor, dan ruang aspirasi.
           </p>
 
           <div id="student-error" role="alert" class="hidden mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-[11px] font-medium text-rose-800"></div>
@@ -612,8 +659,8 @@ $gradeLevels = getGradeLevelOptions($classes);
             </button>
           </form>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
   </main>
 
   <!-- Modal Daftar Lengkap Status Online Portal (Scrollable untuk banyak akun) -->
@@ -1245,7 +1292,53 @@ $gradeLevels = getGradeLevelOptions($classes);
       }, 1000);
     })();
 
+    function switchLoginPortal(mode) {
+      const isStaff = mode !== 'student';
+      const topAccent = document.getElementById('portal-top-accent');
+      const tabStaff = document.getElementById('portal-tab-staff');
+      const tabStaffSub = document.getElementById('portal-tab-staff-sub');
+      const tabStudent = document.getElementById('portal-tab-student');
+      const tabStudentSub = document.getElementById('portal-tab-student-sub');
+      const panelStaff = document.getElementById('portal-panel-staff');
+      const panelStudent = document.getElementById('portal-panel-student');
+
+      if (topAccent) {
+        topAccent.className = isStaff
+          ? 'h-1.5 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 transition-colors'
+          : 'h-1.5 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 transition-colors';
+      }
+      if (tabStaff) {
+        tabStaff.setAttribute('aria-selected', isStaff ? 'true' : 'false');
+        tabStaff.className = isStaff
+          ? 'flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border bg-white text-indigo-700 border-indigo-100 shadow-sm'
+          : 'flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border text-slate-600 hover:text-slate-900 border-transparent';
+      }
+      if (tabStaffSub) {
+        tabStaffSub.className = isStaff
+          ? 'block text-[9px] truncate text-indigo-500'
+          : 'block text-[9px] truncate text-slate-400';
+      }
+      if (tabStudent) {
+        tabStudent.setAttribute('aria-selected', isStaff ? 'false' : 'true');
+        tabStudent.className = isStaff
+          ? 'flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border text-slate-600 hover:text-slate-900 border-transparent'
+          : 'flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border bg-white text-teal-700 border-teal-100 shadow-sm';
+      }
+      if (tabStudentSub) {
+        tabStudentSub.className = isStaff
+          ? 'block text-[9px] truncate text-slate-400'
+          : 'block text-[9px] truncate text-teal-600';
+      }
+      if (panelStaff) {
+        panelStaff.classList.toggle('hidden', !isStaff);
+      }
+      if (panelStudent) {
+        panelStudent.classList.toggle('hidden', isStaff);
+      }
+    }
+
     function fillStaff(u, p) {
+      switchLoginPortal('staff');
       document.getElementById('staff-username').value = u;
       document.getElementById('staff-password').value = p;
       document.getElementById('staff-error').classList.add('hidden');
@@ -1369,8 +1462,8 @@ $gradeLevels = getGradeLevelOptions($classes);
       }
       if (portalDescEl) {
         portalDescEl.textContent = requiresStuPw
-          ? 'Pilih kelas atau nama peserta didik dan masukkan kata sandi portal untuk membuka layanan kelas, rapor, dan ruang aspirasi.'
-          : 'Akses cepat peserta didik tanpa kata sandi untuk membuka layanan kelas, rapor, dan ruang aspirasi.';
+          ? 'Pilih kelas atau nama peserta didik dan masukkan kata sandi akun siswa untuk membuka layanan kelas, rapor, dan ruang aspirasi.'
+          : 'Masuk menggunakan akun siswa tanpa kata sandi untuk membuka layanan kelas, rapor, dan ruang aspirasi.';
       }
       if (portalPwWrap) {
         portalPwWrap.classList.toggle('hidden', !requiresStuPw);

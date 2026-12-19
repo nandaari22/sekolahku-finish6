@@ -69,13 +69,21 @@ $tpmHasClassPak = ($tpmClassId !== '' && in_array($tpmClassId, $tpmPakClassIds, 
             <div class="flex flex-wrap gap-3 text-xs">
               <?php if ($tpmClassId !== ''): ?>
                 <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                  <input type="radio" name="tpmScope" value="class" checked onchange="tpmLoadPreview()" class="text-blue-600">
+                  <input type="radio" name="tpmScope" value="class" checked onchange="tpmSlotEdited=false; tpmLoadPreview()" class="text-blue-600">
                   <span class="font-medium text-slate-800">Kelas <?= e($tpmClassName) ?></span>
                 </label>
               <?php endif; ?>
               <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                <input type="radio" name="tpmScope" value="all" <?= $tpmClassId === '' ? 'checked' : '' ?> onchange="tpmLoadPreview()" class="text-blue-600">
-                <span class="font-medium text-slate-800">Semua Kelas Aktif</span>
+                <input type="radio" name="tpmScope" value="grade7" <?= $tpmClassId === '' ? 'checked' : '' ?> onchange="tpmSlotEdited=false; tpmLoadPreview()" class="text-blue-600">
+                <span class="font-medium text-slate-800">Kelas Tingkat 7</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="tpmScope" value="grade8" onchange="tpmSlotEdited=false; tpmLoadPreview()" class="text-blue-600">
+                <span class="font-medium text-slate-800">Kelas Tingkat 8</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="tpmScope" value="grade9" onchange="tpmSlotEdited=false; tpmLoadPreview()" class="text-blue-600">
+                <span class="font-medium text-slate-800">Kelas Tingkat 9</span>
               </label>
             </div>
           </div>
@@ -190,10 +198,18 @@ let tpmSemFilter = 'ALL';
 let tpmSlotEdited = false;
 let tpmPreviewItems = [];
 
-function tpmHasPakInScope() {
+function tpmGetSelectedScopeMeta() {
   const checkedScope = document.querySelector('input[name="tpmScope"]:checked');
-  const scopeVal = checkedScope ? checkedScope.value : 'all';
-  if (scopeVal === 'class' && TPM_CLASS_ID) {
+  const raw = checkedScope ? checkedScope.value : (TPM_CLASS_ID ? 'class' : 'grade7');
+  if (raw === 'grade7') return { raw, scope: 'grade', gradeLevel: '7' };
+  if (raw === 'grade8') return { raw, scope: 'grade', gradeLevel: '8' };
+  if (raw === 'grade9') return { raw, scope: 'grade', gradeLevel: '9' };
+  return { raw: 'class', scope: 'class', gradeLevel: '' };
+}
+
+function tpmHasPakInScope() {
+  const meta = tpmGetSelectedScopeMeta();
+  if (meta.scope === 'class' && TPM_CLASS_ID) {
     return TPM_PAK_CLASS_IDS.includes(TPM_CLASS_ID);
   }
   if (tpmPreviewItems.length > 0) {
@@ -330,7 +346,7 @@ async function openTkaPullModal() {
   document.getElementById('tpm-slot-wrap').classList.remove('hidden');
   document.querySelectorAll('input[name="tpmOverwrite"]').forEach((r) => { r.checked = r.value === 'overwrite'; });
   document.querySelectorAll('input[name="tpmScope"]').forEach((r) => {
-    r.checked = TPM_CLASS_ID ? (r.value === 'class') : (r.value === 'all');
+    r.checked = TPM_CLASS_ID ? (r.value === 'class') : (r.value === 'grade7');
   });
   document.getElementById('tpm-error').classList.add('hidden');
   document.getElementById('tka-pull-modal').classList.remove('hidden');
@@ -366,9 +382,8 @@ function tpmCloseModal() {
 async function tpmLoadPreview() {
   if (!tpmSourceKey) return;
   const src = tpmGetSelectedSource();
-  const checkedScope = document.querySelector('input[name="tpmScope"]:checked');
-  const scopeVal = checkedScope ? checkedScope.value : 'all';
-  const classQuery = (scopeVal === 'class' && TPM_CLASS_ID) ? TPM_CLASS_ID : 'ALL';
+  const meta = tpmGetSelectedScopeMeta();
+  const classQuery = (meta.scope === 'class' && TPM_CLASS_ID) ? TPM_CLASS_ID : 'ALL';
   const targetPeriodId = (src && src.periodId) ? src.periodId : (TPM_ACTIVE_ID || 'active');
 
   document.getElementById('tpm-loading-preview').classList.remove('hidden');
@@ -379,12 +394,16 @@ async function tpmLoadPreview() {
   document.getElementById('tpm-submit-btn').disabled = true;
 
   try {
-    const res = await SKSD.get('tka_pull_preview', {
+    const previewParams = {
       id: targetPeriodId,
       classId: classQuery,
       sourceKey: tpmSourceKey,
       sourceSemesterFilter: tpmSemFilter,
-    });
+    };
+    if (meta.gradeLevel) {
+      previewParams.gradeLevel = meta.gradeLevel;
+    }
+    const res = await SKSD.get('tka_pull_preview', previewParams);
     if (!tpmSlotEdited && res.suggestedTargetSlot) {
       document.getElementById('tpm-target-slot').value = res.suggestedTargetSlot;
       tpmUpdateSubmitLabel();
@@ -415,7 +434,13 @@ async function tpmLoadPreview() {
       (!isSame ? `<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200 font-medium">${tkaCnt} siswa punya riwayat TKA</span>` : '');
 
     if (!tpmPreviewItems.length) {
-      document.getElementById('tpm-empty-preview').classList.remove('hidden');
+      const emptyEl = document.getElementById('tpm-empty-preview');
+      if (emptyEl) {
+        emptyEl.textContent = meta.scope === 'class'
+          ? 'Tidak ada siswa aktif pada kelas yang dipilih.'
+          : `Tidak ada siswa aktif pada kelas tingkat ${meta.gradeLevel}.`;
+        emptyEl.classList.remove('hidden');
+      }
       document.getElementById('tpm-submit-btn').disabled = true;
     } else {
       const tbody = document.getElementById('tpm-tbody');
@@ -463,8 +488,7 @@ async function tpmSubmit() {
     return;
   }
 
-  const checkedScope = document.querySelector('input[name="tpmScope"]:checked');
-  const scopeVal = checkedScope ? checkedScope.value : 'all';
+  const meta = tpmGetSelectedScopeMeta();
   const checkedOw = document.querySelector('input[name="tpmOverwrite"]:checked');
   const overwriteMode = checkedOw ? checkedOw.value : 'overwrite';
   const targetSlot = document.getElementById('tpm-target-slot').value || 's1';
@@ -481,8 +505,9 @@ async function tpmSubmit() {
       sourceKey: tpmSourceKey,
       sourceSemesterFilter: tpmSemFilter,
       targetSlot,
-      scope: scopeVal,
-      classId: scopeVal === 'class' ? TPM_CLASS_ID : '',
+      scope: meta.scope,
+      classId: meta.scope === 'class' ? TPM_CLASS_ID : '',
+      gradeLevel: meta.gradeLevel,
       pullSemesterScores: pullSem,
       carryOverPreviousTka: carryTka,
       overwriteMode,

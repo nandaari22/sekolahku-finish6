@@ -111,6 +111,62 @@ function sksdSuggestTkaSemesterSlot(?array $classObj, string $periodSemester): s
     return $isGenap ? 's2' : 's1';
 }
 
+function sksdNormalizeTkaPullGradeLevel($raw): string
+{
+    $s = strtoupper(trim((string)($raw ?? '')));
+    if ($s === '7' || $s === 'VII' || $s === 'GRADE7') {
+        return '7';
+    }
+    if ($s === '8' || $s === 'VIII' || $s === 'GRADE8') {
+        return '8';
+    }
+    if ($s === '9' || $s === 'IX' || $s === 'GRADE9') {
+        return '9';
+    }
+    return '';
+}
+
+function sksdDetectTkaClassGradeLevel(?array $classObj): ?string
+{
+    if (!is_array($classObj)) {
+        return null;
+    }
+    $check = static function (string $raw): ?string {
+        $s = strtoupper(trim($raw));
+        if ($s === '') {
+            return null;
+        }
+        if (preg_match('/\b(XII|XI|X|12|11|10)\b/', $s) === 1) {
+            return 'OTHER';
+        }
+        if (preg_match('/(?:^|[\s\-_\/(])(IX|9)(?=[A-Z\s\-_\/.)]|$)/', $s) === 1 || preg_match('/\bKELAS\s*(IX|9)\b/', $s) === 1) {
+            return '9';
+        }
+        if (preg_match('/(?:^|[\s\-_\/(])(VIII|8)(?=[A-Z\s\-_\/.)]|$)/', $s) === 1 || preg_match('/\bKELAS\s*(VIII|8)\b/', $s) === 1) {
+            return '8';
+        }
+        if (preg_match('/(?:^|[\s\-_\/(])(VII|7)(?=[A-Z\s\-_\/.)]|$)/', $s) === 1 || preg_match('/\bKELAS\s*(VII|7)\b/', $s) === 1) {
+            return '7';
+        }
+        if (preg_match('/\b(VI|V|IV|III|II|I|[1-6])\b/', $s) === 1) {
+            return 'OTHER';
+        }
+        return null;
+    };
+    $fromGrade = $check((string)($classObj['gradeLevel'] ?? ''));
+    if ($fromGrade === '7' || $fromGrade === '8' || $fromGrade === '9') {
+        return $fromGrade;
+    }
+    if ($fromGrade === 'OTHER') {
+        return null;
+    }
+    $fromName = $check((string)($classObj['name'] ?? ''));
+    if ($fromName === '7' || $fromName === '8' || $fromName === '9') {
+        return $fromName;
+    }
+    return null;
+}
+
 function sksdResolveSourceStudentIdsForTarget(array $targetStu, array $sourceStudents): array
 {
     $ids = [(string)($targetStu['id'] ?? '')];
@@ -1281,26 +1337,41 @@ function handleAcademicAndPullApi(
         }
 
         $classIdParam = trim((string)($_GET['classId'] ?? $body['classId'] ?? 'ALL'));
+        $gradeLevelParam = sksdNormalizeTkaPullGradeLevel($_GET['gradeLevel'] ?? $body['gradeLevel'] ?? '');
         $allClasses = is_array($state['classes'] ?? null) ? $state['classes'] : [];
-        $targetClassObj = $allClasses[0] ?? null;
-        if ($classIdParam !== '' && $classIdParam !== 'ALL') {
-            foreach ($allClasses as $c) {
-                if ((string)($c['id'] ?? '') === $classIdParam) {
-                    $targetClassObj = $c;
-                    break;
-                }
+        $classById = [];
+        $classNameById = [];
+        $matchingGradeClasses = [];
+        foreach ($allClasses as $c) {
+            $cid = (string)($c['id'] ?? '');
+            $classById[$cid] = $c;
+            $classNameById[$cid] = (string)($c['name'] ?? '');
+            if ($gradeLevelParam !== '' && sksdDetectTkaClassGradeLevel($c) === $gradeLevelParam) {
+                $matchingGradeClasses[] = $c;
             }
         }
-
-        $classNameById = [];
-        foreach ($allClasses as $c) {
-            $classNameById[(string)$c['id']] = (string)$c['name'];
+        $targetClassObj = $allClasses[0] ?? null;
+        if ($classIdParam !== '' && $classIdParam !== 'ALL') {
+            $targetClassObj = $classById[$classIdParam] ?? $targetClassObj;
+        } elseif ($gradeLevelParam !== '') {
+            $targetClassObj = $matchingGradeClasses[0] ?? ['gradeLevel' => 'Kelas ' . $gradeLevelParam, 'name' => ''];
         }
 
         $targetStudents = array_values(array_filter(
             is_array($state['students'] ?? null) ? $state['students'] : [],
-            static fn (array $s): bool => ($s['status'] ?? '') === 'Aktif'
-                && ($classIdParam === '' || $classIdParam === 'ALL' || (string)($s['classId'] ?? '') === $classIdParam)
+            static function (array $s) use ($classIdParam, $gradeLevelParam, $classById): bool {
+                if (($s['status'] ?? '') !== 'Aktif') {
+                    return false;
+                }
+                if ($classIdParam !== '' && $classIdParam !== 'ALL') {
+                    return (string)($s['classId'] ?? '') === $classIdParam;
+                }
+                if ($gradeLevelParam !== '') {
+                    $cObj = $classById[(string)($s['classId'] ?? '')] ?? null;
+                    return sksdDetectTkaClassGradeLevel($cObj) === $gradeLevelParam;
+                }
+                return true;
+            }
         ));
         usort($targetStudents, static fn (array $a, array $b): int => strnatcasecmp((string)($a['name'] ?? ''), (string)($b['name'] ?? '')));
 
@@ -1453,10 +1524,15 @@ function handleAcademicAndPullApi(
         $validSlots = ['s1', 's2', 's3', 's4', 's5'];
         $rawSlot = (string)($body['targetSlot'] ?? 's1');
         $targetSlot = in_array($rawSlot, $validSlots, true) ? $rawSlot : 's1';
-        $scope = (($body['scope'] ?? '') === 'all') ? 'all' : 'class';
+        $rawScope = trim((string)($body['scope'] ?? 'class'));
+        $gradeLevelParam = sksdNormalizeTkaPullGradeLevel($body['gradeLevel'] ?? '');
+        $scope = $rawScope === 'grade' ? 'grade' : ($rawScope === 'all' ? 'all' : 'class');
         $classId = trim((string)($body['classId'] ?? ''));
         if ($scope === 'class' && $classId === '') {
             jsonResponse(['error' => 'Kelas target wajib dipilih.'], 400);
+        }
+        if ($scope === 'grade' && $gradeLevelParam === '') {
+            jsonResponse(['error' => 'Tingkat kelas target (7, 8, atau 9) wajib dipilih.'], 400);
         }
 
         $pullSemesterScores = !array_key_exists('pullSemesterScores', $body) || $body['pullSemesterScores'] !== false;
@@ -1466,13 +1542,32 @@ function handleAcademicAndPullApi(
         }
         $overwrite = (($body['overwriteMode'] ?? '') === 'overwrite');
 
+        $classById = [];
+        foreach (is_array($state['classes'] ?? null) ? $state['classes'] : [] as $c) {
+            $classById[(string)($c['id'] ?? '')] = $c;
+        }
         $targetStudents = array_values(array_filter(
             is_array($state['students'] ?? null) ? $state['students'] : [],
-            static fn (array $s): bool => ($s['status'] ?? '') === 'Aktif'
-                && ($scope === 'all' || (string)($s['classId'] ?? '') === $classId)
+            static function (array $s) use ($scope, $classId, $gradeLevelParam, $classById): bool {
+                if (($s['status'] ?? '') !== 'Aktif') {
+                    return false;
+                }
+                if ($scope === 'all') {
+                    return true;
+                }
+                if ($scope === 'grade') {
+                    $cObj = $classById[(string)($s['classId'] ?? '')] ?? null;
+                    return sksdDetectTkaClassGradeLevel($cObj) === $gradeLevelParam;
+                }
+                return (string)($s['classId'] ?? '') === $classId;
+            }
         ));
         if (count($targetStudents) === 0) {
-            jsonResponse(['error' => 'Tidak ada siswa aktif pada kelas/cakupan yang dipilih.'], 400);
+            jsonResponse([
+                'error' => $scope === 'grade'
+                    ? "Tidak ada siswa aktif pada kelas tingkat {$gradeLevelParam}."
+                    : 'Tidak ada siswa aktif pada kelas/cakupan yang dipilih.',
+            ], 400);
         }
 
         $currentList = is_array($state['tkaScores'] ?? null) ? $state['tkaScores'] : [];

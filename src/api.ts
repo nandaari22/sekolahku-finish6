@@ -835,12 +835,17 @@ export const api = {
   getTkaPullPreview: (
     periodId: string,
     classId?: string,
-    options?: { sourceKey?: string; sourceSemesterFilter?: TkaSourceSemesterFilter }
+    options?: {
+      sourceKey?: string;
+      sourceSemesterFilter?: TkaSourceSemesterFilter;
+      gradeLevel?: '7' | '8' | '9';
+    }
   ) => {
     const qs = new URLSearchParams();
     if (classId) qs.set('classId', classId);
     if (options?.sourceKey) qs.set('sourceKey', options.sourceKey);
     if (options?.sourceSemesterFilter) qs.set('sourceSemesterFilter', options.sourceSemesterFilter);
+    if (options?.gradeLevel) qs.set('gradeLevel', options.gradeLevel);
     const queryStr = qs.toString();
     const targetPeriodId = periodId || 'active';
     return request<TkaPullPreviewResponse>(

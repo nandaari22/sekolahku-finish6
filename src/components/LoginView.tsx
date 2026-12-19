@@ -112,6 +112,8 @@ export function LoginView({
   schoolCity,
   onLoginSuccess,
 }: LoginViewProps) {
+  const [activePortal, setActivePortal] = useState<'staff' | 'student'>('staff');
+
   // Portal Pengajar & Admin
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -909,7 +911,7 @@ export function LoginView({
       </aside>
       </div>
 
-      <div className="relative z-10 w-full max-w-[740px] space-y-4 py-1 sm:py-3">
+      <div className="relative z-10 w-full max-w-[460px] space-y-4 py-1 sm:py-3">
         {/* School Logo & Brand Header */}
         <div className="text-center space-y-2">
           <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/95 backdrop-blur-md border border-indigo-100 shadow-md shadow-indigo-950/10 p-1.5 mx-auto overflow-hidden">
@@ -939,34 +941,106 @@ export function LoginView({
           </div>
         </div>
 
-        {/* Dual Portal Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-          {/* PORTAL 1: PENGAJAR & ADMIN */}
-          <section className="bg-white/95 backdrop-blur-xl border border-indigo-100/90 rounded-2xl shadow-lg shadow-indigo-950/8 overflow-hidden flex flex-col">
-            <div className="h-1.5 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600" />
-            <div className="p-4 sm:p-5 flex-1 flex flex-col">
-              <div className="flex items-center gap-2.5 mb-2">
-                <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-indigo-600">
-                    Akses Terproteksi
-                  </span>
-                  <h2 className="text-base font-bold text-slate-900 leading-tight">
-                    Portal Pengajar &amp; Admin
-                  </h2>
-                </div>
-              </div>
-              <p className="text-[11px] text-slate-600 leading-snug mb-3.5">
-                Masuk menggunakan akun guru, sekretaris kelas, atau administrator untuk mengelola sistem sekolah.
-              </p>
+        {/* Unified Single Login Card with Portal Selector */}
+        <section className="bg-white/95 backdrop-blur-xl border border-indigo-100/90 rounded-2xl shadow-lg shadow-indigo-950/8 overflow-hidden flex flex-col">
+          <div
+            className={`h-1.5 w-full transition-colors ${
+              activePortal === 'staff'
+                ? 'bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600'
+                : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500'
+            }`}
+          />
 
-              {error && (
-                <div className="mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-[11px] font-medium text-rose-700">
-                  {error}
+          <div className="p-4 sm:p-5 flex-1 flex flex-col">
+            {/* Segmented Portal Switcher */}
+            <div
+              role="tablist"
+              aria-label="Pilih Portal Login"
+              className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100/90 border border-slate-200/70 mb-4"
+            >
+              <button
+                type="button"
+                id="portal-tab-staff"
+                role="tab"
+                aria-selected={activePortal === 'staff'}
+                aria-controls="portal-panel-staff"
+                onClick={() => setActivePortal('staff')}
+                className={`flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border ${
+                  activePortal === 'staff'
+                    ? 'bg-white text-indigo-700 border-indigo-100 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 border-transparent'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span className="min-w-0 leading-tight">
+                  <span className="block text-[11px] font-bold truncate">Pengajar &amp; Admin</span>
+                  <span
+                    className={`block text-[9px] truncate ${
+                      activePortal === 'staff' ? 'text-indigo-500' : 'text-slate-400'
+                    }`}
+                  >
+                    Admin · Guru · Sekretaris
+                  </span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                id="portal-tab-student"
+                role="tab"
+                aria-selected={activePortal === 'student'}
+                aria-controls="portal-panel-student"
+                onClick={() => setActivePortal('student')}
+                className={`flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border ${
+                  activePortal === 'student'
+                    ? 'bg-white text-teal-700 border-teal-100 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 border-transparent'
+                }`}
+              >
+                <BookOpenCheck className="w-4 h-4 shrink-0" />
+                <span className="min-w-0 leading-tight">
+                  <span className="block text-[11px] font-bold truncate">Peserta Didik</span>
+                  <span
+                    className={`block text-[9px] truncate ${
+                      activePortal === 'student' ? 'text-teal-600' : 'text-slate-400'
+                    }`}
+                  >
+                    Akun Siswa
+                  </span>
+                </span>
+              </button>
+            </div>
+
+            {activePortal === 'staff' ? (
+              /* PANEL 1: PENGAJAR & ADMIN */
+              <div
+                id="portal-panel-staff"
+                role="tabpanel"
+                aria-labelledby="portal-tab-staff"
+                className="flex-1 flex flex-col"
+              >
+                <div className="flex items-center gap-2.5 mb-2">
+                  <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-indigo-600">
+                      Akses Terproteksi
+                    </span>
+                    <h2 className="text-base font-bold text-slate-900 leading-tight">
+                      Portal Pengajar &amp; Admin
+                    </h2>
+                  </div>
                 </div>
-              )}
+                <p className="text-[11px] text-slate-600 leading-snug mb-3.5">
+                  Masuk menggunakan akun administrator, guru, atau sekretaris kelas untuk mengelola sistem sekolah.
+                </p>
+
+                {error && (
+                  <div className="mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-[11px] font-medium text-rose-700">
+                    {error}
+                  </div>
+                )}
 
               <form onSubmit={handleStaffLogin} className="flex-1 flex flex-col justify-between space-y-3.5">
                 <div className="space-y-2.5">
@@ -1069,33 +1143,35 @@ export function LoginView({
                   {loading ? 'Memeriksa Akun...' : 'Masuk Pengajar & Admin'}
                 </button>
               </form>
-            </div>
-          </section>
-
-          {/* PORTAL 2: PESERTA DIDIK */}
-          <section className="bg-white/95 backdrop-blur-xl border border-indigo-100/90 rounded-2xl shadow-lg shadow-indigo-950/8 overflow-hidden flex flex-col">
-            <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500" />
-            <div className="p-4 sm:p-5 flex-1 flex flex-col">
-              <div className="flex items-center gap-2.5 mb-2">
-                <div className="w-9 h-9 rounded-lg bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center shrink-0">
-                  <BookOpenCheck className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-teal-600">
-                    {requiresStudentPassword
-                      ? 'Akses Terproteksi · Kata Sandi'
-                      : 'Masuk Langsung · Tanpa Sandi'}
-                  </span>
-                  <h2 className="text-base font-bold text-slate-900 leading-tight">
-                    Portal Peserta Didik
-                  </h2>
-                </div>
               </div>
-              <p className="text-[11px] text-slate-600 leading-snug mb-3.5">
-                {requiresStudentPassword
-                  ? 'Pilih kelas atau nama peserta didik dan masukkan kata sandi portal untuk membuka layanan kelas, rapor, dan ruang aspirasi.'
-                  : 'Akses cepat peserta didik tanpa kata sandi untuk membuka layanan kelas, rapor, dan ruang aspirasi.'}
-              </p>
+            ) : (
+              /* PANEL 2: PESERTA DIDIK */
+              <div
+                id="portal-panel-student"
+                role="tabpanel"
+                aria-labelledby="portal-tab-student"
+                className="flex-1 flex flex-col"
+              >
+                <div className="flex items-center gap-2.5 mb-2">
+                  <div className="w-9 h-9 rounded-lg bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center shrink-0">
+                    <BookOpenCheck className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-teal-600">
+                      {requiresStudentPassword
+                        ? 'Akses Terproteksi · Kata Sandi'
+                        : 'Masuk Langsung · Tanpa Sandi'}
+                    </span>
+                    <h2 className="text-base font-bold text-slate-900 leading-tight">
+                      Portal Peserta Didik
+                    </h2>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-600 leading-snug mb-3.5">
+                  {requiresStudentPassword
+                    ? 'Pilih kelas atau nama peserta didik dan masukkan kata sandi akun siswa untuk membuka layanan kelas, rapor, dan ruang aspirasi.'
+                    : 'Masuk menggunakan akun siswa tanpa kata sandi untuk membuka layanan kelas, rapor, dan ruang aspirasi.'}
+                </p>
 
               {studentError && (
                 <div className="mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-[11px] font-medium text-rose-700">
@@ -1300,9 +1376,10 @@ export function LoginView({
                   </span>
                 </button>
               </form>
-            </div>
-          </section>
-        </div>
+              </div>
+            )}
+          </div>
+        </section>
       </div>
 
       {/* Modal Daftar Lengkap Status Online Portal (Scrollable untuk banyak akun) */}
