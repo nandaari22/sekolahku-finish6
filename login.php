@@ -133,19 +133,26 @@ $gradeLevels = getGradeLevelOptions($classes);
     }
   </style>
 </head>
-<body class="relative min-h-screen bg-gradient-to-br from-sky-50 via-indigo-50 to-teal-50 text-slate-900 antialiased flex flex-col items-center justify-center p-3 sm:p-5 overflow-x-hidden">
+<body class="relative min-h-screen bg-gradient-to-br from-blue-600 via-indigo-600 to-teal-500 text-slate-900 antialiased flex flex-col items-center justify-center p-3 sm:p-5 overflow-x-hidden">
   <?php if ($bgUrl !== ''): ?>
     <div aria-hidden="true" class="fixed inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-200 pointer-events-none"
          style="background-image: url('<?= e($bgUrl) ?>'); opacity: <?= e((string)$imageVisibleAlpha) ?>;"></div>
   <?php endif; ?>
-  <div aria-hidden="true" class="fixed inset-0 bg-[radial-gradient(circle_at_20%_25%,rgba(99,102,241,0.12),transparent_55%),radial-gradient(circle_at_80%_75%,rgba(20,184,166,0.12),transparent_55%)] pointer-events-none"></div>
+  <div aria-hidden="true" class="fixed inset-0 pointer-events-none bg-[radial-gradient(circle_at_12%_18%,rgba(251,191,36,0.34),transparent_42%),radial-gradient(circle_at_88%_14%,rgba(56,189,248,0.38),transparent_44%),radial-gradient(circle_at_82%_85%,rgba(16,185,129,0.36),transparent_46%),radial-gradient(circle_at_18%_82%,rgba(244,63,94,0.28),transparent_44%)]"></div>
+  <div aria-hidden="true" class="fixed inset-0 pointer-events-none opacity-25 [background-image:radial-gradient(rgba(255,255,255,0.65)_1px,transparent_1px)] [background-size:26px_26px]"></div>
+  <div aria-hidden="true" class="fixed -top-24 -left-24 w-80 h-80 rounded-full bg-amber-300/25 blur-3xl pointer-events-none"></div>
+  <div aria-hidden="true" class="fixed -bottom-28 -right-20 w-96 h-96 rounded-full bg-cyan-300/30 blur-3xl pointer-events-none"></div>
+  <div aria-hidden="true" class="fixed top-1/3 right-1/4 w-64 h-64 rounded-full bg-rose-400/20 blur-3xl pointer-events-none"></div>
+  <svg aria-hidden="true" class="fixed bottom-0 left-0 right-0 w-full h-24 sm:h-32 pointer-events-none opacity-20" viewBox="0 0 1440 160" preserveAspectRatio="none">
+    <path fill="#ffffff" d="M0,96L60,101.3C120,107,240,117,360,112C480,107,600,85,720,80C840,75,960,85,1080,101.3C1200,117,1320,139,1380,149.3L1440,160L1440,160L0,160Z"></path>
+  </svg>
 
   <!-- Wrapper Widget Pojok Atas: Kiri (Waktu & Cuaca) + Kanan (Status Online Portal) -->
   <div class="relative z-20 w-full flex flex-col sm:flex-row items-stretch sm:items-start justify-between gap-2.5 mb-3 xl:mb-0 xl:contents">
     <!-- Widget Pojok Kiri Atas: Timer Waktu, Lokasi & Cuaca -->
     <aside
       aria-label="Informasi Waktu, Lokasi, dan Cuaca"
-      class="bg-white/90 backdrop-blur-xl border border-indigo-100/90 rounded-xl shadow-md shadow-indigo-950/8 px-3 py-2 max-w-[300px] xl:fixed xl:top-4 xl:left-4 xl:z-20"
+      class="bg-white/90 backdrop-blur-xl border border-white/80 rounded-2xl shadow-xl shadow-slate-950/15 px-3 py-2 max-w-[300px] xl:fixed xl:top-4 xl:left-4 xl:z-20"
     >
     <div class="flex items-center gap-3">
       <!-- Timer Waktu & Tanggal -->
@@ -203,7 +210,7 @@ $gradeLevels = getGradeLevelOptions($classes);
   <!-- Widget Pojok Kanan Atas: Status Online Pengguna Masing-masing Portal (Auto Reload 5 Detik) -->
   <aside
     aria-label="Status Online Pengguna Portal"
-    class="bg-white/90 backdrop-blur-xl border border-indigo-100/90 rounded-xl shadow-md shadow-indigo-950/8 px-3 py-2.5 w-full sm:w-[300px] xl:w-[264px] 2xl:w-[300px] xl:fixed xl:top-4 xl:right-4 xl:z-20 flex flex-col max-h-[380px] xl:max-h-[calc(100vh-2rem)]"
+    class="bg-white/90 backdrop-blur-xl border border-white/80 rounded-2xl shadow-xl shadow-slate-950/15 px-3 py-2.5 w-full sm:w-[300px] xl:w-[264px] 2xl:w-[300px] xl:fixed xl:top-4 xl:right-4 xl:z-20 flex flex-col max-h-[380px] xl:max-h-[calc(100vh-2rem)]"
   >
     <div id="presence-widget-header" class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/70 shrink-0">
       <div class="flex items-center gap-1.5 min-w-0">
@@ -330,30 +337,32 @@ $gradeLevels = getGradeLevelOptions($classes);
   </aside>
   </div>
 
-  <main class="relative z-10 w-full max-w-[460px] space-y-4 py-1 sm:py-3">
+  <main class="relative z-10 w-full max-w-[468px] space-y-4 py-1 sm:py-3">
     <!-- School Logo & Brand Header -->
-    <header class="text-center space-y-2">
-      <div id="school-logo-wrap" class="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/95 backdrop-blur-md border border-indigo-100 shadow-md shadow-indigo-950/10 p-1.5 mx-auto overflow-hidden">
-        <?php if ($logoUrl !== ''): ?>
-          <img
-            src="<?= e($logoUrl) ?>"
-            alt="<?= e('Logo ' . $schoolName) ?>"
-            referrerpolicy="no-referrer"
-            class="w-full h-full object-contain rounded-xl"
-            onerror="this.style.display='none'; document.getElementById('school-logo-fallback').classList.remove('hidden');"
-          >
-        <?php endif; ?>
-        <div id="school-logo-fallback" class="<?= $logoUrl !== '' ? 'hidden' : '' ?> w-full h-full rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-teal-500 text-white flex items-center justify-center">
-          <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+    <header class="text-center space-y-2.5">
+      <div class="inline-flex items-center justify-center p-1 rounded-[20px] bg-gradient-to-br from-amber-300 via-rose-400 to-sky-400 shadow-xl shadow-indigo-950/25 mx-auto">
+        <div id="school-logo-wrap" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 overflow-hidden flex items-center justify-center">
+          <?php if ($logoUrl !== ''): ?>
+            <img
+              src="<?= e($logoUrl) ?>"
+              alt="<?= e('Logo ' . $schoolName) ?>"
+              referrerpolicy="no-referrer"
+              class="w-full h-full object-contain rounded-xl"
+              onerror="this.style.display='none'; document.getElementById('school-logo-fallback').classList.remove('hidden');"
+            >
+          <?php endif; ?>
+          <div id="school-logo-fallback" class="<?= $logoUrl !== '' ? 'hidden' : '' ?> w-full h-full rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-teal-500 text-white flex items-center justify-center">
+            <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+          </div>
         </div>
       </div>
 
       <div>
-        <div class="inline-block px-4 py-1.5 rounded-xl bg-white/90 backdrop-blur-md border border-indigo-100/80 shadow-sm shadow-indigo-950/5">
-          <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
+        <div class="inline-block px-5 py-2 rounded-2xl bg-white/20 backdrop-blur-md border border-white/35 shadow-lg shadow-slate-950/15">
+          <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight drop-shadow-sm">
             <?= e($schoolName) ?>
           </h1>
-          <p class="text-[11px] sm:text-xs text-slate-600 max-w-md mx-auto">
+          <p class="text-[11px] sm:text-xs text-white/90 font-medium max-w-md mx-auto">
             <?= e($schoolTagline) ?>
           </p>
         </div>
@@ -370,16 +379,30 @@ $gradeLevels = getGradeLevelOptions($classes);
       </div>
     <?php endif; ?>
 
-    <!-- Unified Single Login Card with Portal Selector -->
-    <section class="bg-white/95 backdrop-blur-xl border border-indigo-100/90 rounded-2xl shadow-lg shadow-indigo-950/8 overflow-hidden flex flex-col">
-      <div id="portal-top-accent" class="h-1.5 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 transition-colors"></div>
+    <!-- Unified Single Login Card with Colorful Dynamic Banner & Portal Selector -->
+    <section id="portal-login-card" class="bg-white/95 backdrop-blur-xl rounded-3xl overflow-hidden flex flex-col border border-white/80 shadow-2xl shadow-indigo-950/30 transition-shadow duration-200">
+      <!-- Dynamic Colorful Banner Header -->
+      <div id="portal-top-banner" class="relative px-5 py-4 text-white overflow-hidden bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-500 transition-colors duration-200">
+        <div aria-hidden="true" class="absolute -right-6 -top-8 w-28 h-28 rounded-full bg-white/15 pointer-events-none"></div>
+        <div aria-hidden="true" class="absolute right-10 -bottom-10 w-24 h-24 rounded-full bg-amber-300/20 pointer-events-none"></div>
+        <div class="relative z-10 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/20 border border-white/35 backdrop-blur-xs text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i id="portal-banner-icon-staff" data-lucide="shield-check" class="w-5 h-5"></i>
+            <i id="portal-banner-icon-student" data-lucide="book-open-check" class="w-5 h-5 hidden"></i>
+          </div>
+          <div class="min-w-0">
+            <span id="portal-header-badge" class="block text-[10px] font-bold uppercase tracking-wider text-white/85">Akses Terproteksi · Staf &amp; Admin</span>
+            <h2 id="portal-header-title" class="text-base sm:text-lg font-extrabold text-white leading-tight truncate">Portal Pengajar &amp; Admin</h2>
+          </div>
+        </div>
+      </div>
 
       <div class="p-4 sm:p-5 flex-1 flex flex-col">
-        <!-- Segmented Portal Switcher -->
+        <!-- Vibrant Segmented Portal Switcher -->
         <div
           role="tablist"
           aria-label="Pilih Portal Login"
-          class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100/90 border border-slate-200/70 mb-4"
+          class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-100/95 border border-slate-200/80 mb-4"
         >
           <button
             type="button"
@@ -388,12 +411,12 @@ $gradeLevels = getGradeLevelOptions($classes);
             aria-selected="true"
             aria-controls="portal-panel-staff"
             onclick="switchLoginPortal('staff')"
-            class="flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border bg-white text-indigo-700 border-indigo-100 shadow-sm"
+            class="flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-xl text-left transition-all duration-150 cursor-pointer bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 text-white shadow-md shadow-indigo-500/30"
           >
             <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
             <span class="min-w-0 leading-tight">
               <span class="block text-[11px] font-bold truncate">Pengajar &amp; Admin</span>
-              <span id="portal-tab-staff-sub" class="block text-[9px] truncate text-indigo-500">Admin · Guru · Sekretaris</span>
+              <span id="portal-tab-staff-sub" class="block text-[9px] truncate text-indigo-100">Admin · Guru · Sekretaris</span>
             </span>
           </button>
 
@@ -404,7 +427,7 @@ $gradeLevels = getGradeLevelOptions($classes);
             aria-selected="false"
             aria-controls="portal-panel-student"
             onclick="switchLoginPortal('student')"
-            class="flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border text-slate-600 hover:text-slate-900 border-transparent"
+            class="flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-xl text-left transition-all duration-150 cursor-pointer text-slate-600 hover:text-teal-700 hover:bg-teal-50/80"
           >
             <i data-lucide="book-open-check" class="w-4 h-4 shrink-0"></i>
             <span class="min-w-0 leading-tight">
@@ -421,21 +444,11 @@ $gradeLevels = getGradeLevelOptions($classes);
           aria-labelledby="portal-tab-staff"
           class="flex-1 flex flex-col"
         >
-          <div class="flex items-center gap-2.5 mb-2">
-            <div class="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-              <i data-lucide="shield-check" class="w-4 h-4"></i>
-            </div>
-            <div class="min-w-0">
-              <span class="block text-[10px] font-bold uppercase tracking-wider text-indigo-600">Akses Terproteksi</span>
-              <h2 class="text-base font-bold text-slate-900 leading-tight">Portal Pengajar &amp; Admin</h2>
-            </div>
-          </div>
-
           <p class="text-[11px] text-slate-600 leading-snug mb-3.5">
             Masuk menggunakan akun administrator, guru, atau sekretaris kelas untuk mengelola sistem sekolah.
           </p>
 
-          <div id="staff-error" role="alert" class="hidden mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-[11px] font-medium text-rose-700"></div>
+          <div id="staff-error" role="alert" class="hidden mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-[11px] font-medium text-rose-700"></div>
 
           <form id="staff-login-form" class="flex-1 flex flex-col justify-between space-y-3.5">
             <div class="space-y-2.5">
@@ -478,7 +491,7 @@ $gradeLevels = getGradeLevelOptions($classes);
                 </div>
               </div>
 
-              <div class="bg-indigo-50/80 border border-indigo-200/70 rounded-xl p-2.5 space-y-1.5">
+              <div class="bg-gradient-to-br from-indigo-50 via-sky-50/80 to-violet-50 border border-indigo-100 rounded-2xl p-3 space-y-2">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-800">Akun Standar Default</div>
                 <div class="flex items-center justify-between gap-2 text-[11px] text-slate-700">
                   <span class="truncate">
@@ -487,19 +500,19 @@ $gradeLevels = getGradeLevelOptions($classes);
                   <button
                     type="button"
                     onclick="fillStaff('admin','admin')"
-                    class="px-2 py-0.5 text-[10px] font-semibold text-indigo-700 bg-white hover:bg-indigo-100 border border-indigo-200 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    class="px-2.5 py-1 text-[10px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
                   >
                     Isi Admin
                   </button>
                 </div>
                 <div class="flex items-center justify-between gap-2 text-[11px] text-slate-700">
                   <span class="truncate">
-                    Pengajar: <code class="font-mono font-semibold text-indigo-700">guru</code> / <code class="font-mono font-semibold text-indigo-700">guru123</code>
+                    Pengajar: <code class="font-mono font-semibold text-sky-700">guru</code> / <code class="font-mono font-semibold text-sky-700">guru123</code>
                   </span>
                   <button
                     type="button"
                     onclick="fillStaff('guru','guru123')"
-                    class="px-2 py-0.5 text-[10px] font-semibold text-indigo-700 bg-white hover:bg-indigo-100 border border-indigo-200 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    class="px-2.5 py-1 text-[10px] font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
                   >
                     Isi Guru
                   </button>
@@ -511,7 +524,7 @@ $gradeLevels = getGradeLevelOptions($classes);
                   <button
                     type="button"
                     onclick="fillStaff('sekretaris','sekretaris123')"
-                    class="px-2 py-0.5 text-[10px] font-semibold text-teal-700 bg-white hover:bg-teal-50 border border-teal-200 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    class="px-2.5 py-1 text-[10px] font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
                   >
                     Isi Sekretaris
                   </button>
@@ -522,9 +535,9 @@ $gradeLevels = getGradeLevelOptions($classes);
             <button
               id="staff-submit-btn"
               type="submit"
-              class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:opacity-50 text-white font-semibold text-xs sm:text-[13px] rounded-xl shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+              class="w-full py-3 px-5 bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 hover:from-indigo-700 hover:via-violet-700 hover:to-blue-700 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 text-white font-bold text-xs sm:text-[13px] rounded-xl shadow-lg shadow-indigo-500/30 transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
             >
-              <i data-lucide="key-round" class="w-3.5 h-3.5 shrink-0"></i>
+              <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i>
               <span id="staff-submit-label">Masuk Pengajar &amp; Admin</span>
             </button>
           </form>
@@ -537,21 +550,11 @@ $gradeLevels = getGradeLevelOptions($classes);
           aria-labelledby="portal-tab-student"
           class="hidden flex-1 flex flex-col"
         >
-          <div class="flex items-center gap-2.5 mb-2">
-            <div class="w-9 h-9 rounded-lg bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center shrink-0">
-              <i data-lucide="book-open-check" class="w-4 h-4"></i>
-            </div>
-            <div class="min-w-0">
-              <span id="portal-header-badge" class="block text-[10px] font-bold uppercase tracking-wider text-teal-600">Masuk Langsung · Tanpa Sandi</span>
-              <h2 class="text-base font-bold text-slate-900 leading-tight">Portal Peserta Didik</h2>
-            </div>
-          </div>
-
           <p id="portal-header-desc" class="text-[11px] text-slate-600 leading-snug mb-3.5">
             Masuk menggunakan akun siswa tanpa kata sandi untuk membuka layanan kelas, rapor, dan ruang aspirasi.
           </p>
 
-          <div id="student-error" role="alert" class="hidden mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-[11px] font-medium text-rose-800"></div>
+          <div id="student-error" role="alert" class="hidden mb-3 p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-[11px] font-medium text-rose-800"></div>
 
           <form id="student-portal-form" class="flex-1 flex flex-col justify-between space-y-3.5">
             <div class="space-y-2.5">
@@ -588,12 +591,12 @@ $gradeLevels = getGradeLevelOptions($classes);
               </div>
 
               <?php if (count($studentPortalUsers) > 0): ?>
-                <div class="bg-emerald-50/75 border border-emerald-200/80 rounded-xl p-2.5 space-y-1.5">
+                <div class="bg-gradient-to-br from-emerald-50 via-teal-50/80 to-cyan-50 border border-emerald-200/80 rounded-2xl p-3 space-y-1.5">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Akun Portal Terdaftar</span>
                     <span id="portal-active-username" class="text-[10px] font-semibold text-emerald-700"></span>
                   </div>
-                  <div id="portal-accounts-list" class="flex flex-wrap gap-1 max-h-24 overflow-y-auto overscroll-contain portal-online-scroll pr-0.5">
+                  <div id="portal-accounts-list" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto overscroll-contain portal-online-scroll pr-0.5">
                     <?php foreach ($studentPortalUsers as $spu):
                       $spuClsName = '';
                       if (!empty($spu['classId'])) {
@@ -608,7 +611,7 @@ $gradeLevels = getGradeLevelOptions($classes);
                       <button
                         type="button"
                         data-portal-id="<?= e($spu['id']) ?>"
-                        class="portal-acc-btn px-2 py-0.5 text-[10px] font-semibold rounded-md border transition-colors cursor-pointer whitespace-nowrap bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-100/70"
+                        class="portal-acc-btn px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-all cursor-pointer whitespace-nowrap bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50 hover:border-emerald-300"
                       >
                         <?= e($spu['name']) ?><?= $spuClsName !== '' ? ' · ' . e($spuClsName) : '' ?>
                       </button>
@@ -652,9 +655,9 @@ $gradeLevels = getGradeLevelOptions($classes);
             <button
               id="student-login-btn"
               type="submit"
-              class="w-full py-2.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-50 text-white font-semibold text-xs sm:text-[13px] rounded-xl shadow-md shadow-teal-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+              class="w-full py-3 px-5 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-600 hover:via-teal-600 hover:to-cyan-600 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 text-white font-bold text-xs sm:text-[13px] rounded-xl shadow-lg shadow-teal-500/30 transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
             >
-              <i data-lucide="graduation-cap" class="w-3.5 h-3.5 shrink-0"></i>
+              <i data-lucide="graduation-cap" class="w-4 h-4 shrink-0"></i>
               <span id="student-login-label" class="truncate">Masuk Portal Peserta Didik</span>
             </button>
           </form>
@@ -1292,9 +1295,29 @@ $gradeLevels = getGradeLevelOptions($classes);
       }, 1000);
     })();
 
+    let currentLoginPortal = 'staff';
+
+    function syncPortalBannerText() {
+      const badgeEl = document.getElementById('portal-header-badge');
+      const titleEl = document.getElementById('portal-header-title');
+      if (currentLoginPortal === 'staff') {
+        if (badgeEl) badgeEl.textContent = 'Akses Terproteksi · Staf & Admin';
+        if (titleEl) titleEl.textContent = 'Portal Pengajar & Admin';
+      } else {
+        const matched = typeof resolveMatchedPortalAccount === 'function' ? resolveMatchedPortalAccount() : null;
+        const requiresStuPw = Boolean(matched && matched.hasPassword);
+        if (badgeEl) badgeEl.textContent = requiresStuPw ? 'Akses Terproteksi · Kata Sandi' : 'Masuk Langsung · Tanpa Sandi';
+        if (titleEl) titleEl.textContent = 'Portal Peserta Didik';
+      }
+    }
+
     function switchLoginPortal(mode) {
       const isStaff = mode !== 'student';
-      const topAccent = document.getElementById('portal-top-accent');
+      currentLoginPortal = isStaff ? 'staff' : 'student';
+      const card = document.getElementById('portal-login-card');
+      const topBanner = document.getElementById('portal-top-banner');
+      const iconStaff = document.getElementById('portal-banner-icon-staff');
+      const iconStudent = document.getElementById('portal-banner-icon-student');
       const tabStaff = document.getElementById('portal-tab-staff');
       const tabStaffSub = document.getElementById('portal-tab-staff-sub');
       const tabStudent = document.getElementById('portal-tab-student');
@@ -1302,32 +1325,39 @@ $gradeLevels = getGradeLevelOptions($classes);
       const panelStaff = document.getElementById('portal-panel-staff');
       const panelStudent = document.getElementById('portal-panel-student');
 
-      if (topAccent) {
-        topAccent.className = isStaff
-          ? 'h-1.5 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 transition-colors'
-          : 'h-1.5 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 transition-colors';
+      if (card) {
+        card.className = isStaff
+          ? 'bg-white/95 backdrop-blur-xl rounded-3xl overflow-hidden flex flex-col border border-white/80 shadow-2xl shadow-indigo-950/30 transition-shadow duration-200'
+          : 'bg-white/95 backdrop-blur-xl rounded-3xl overflow-hidden flex flex-col border border-white/80 shadow-2xl shadow-teal-950/30 transition-shadow duration-200';
       }
+      if (topBanner) {
+        topBanner.className = isStaff
+          ? 'relative px-5 py-4 text-white overflow-hidden bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-500 transition-colors duration-200'
+          : 'relative px-5 py-4 text-white overflow-hidden bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 transition-colors duration-200';
+      }
+      if (iconStaff) iconStaff.classList.toggle('hidden', !isStaff);
+      if (iconStudent) iconStudent.classList.toggle('hidden', isStaff);
       if (tabStaff) {
         tabStaff.setAttribute('aria-selected', isStaff ? 'true' : 'false');
         tabStaff.className = isStaff
-          ? 'flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border bg-white text-indigo-700 border-indigo-100 shadow-sm'
-          : 'flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border text-slate-600 hover:text-slate-900 border-transparent';
+          ? 'flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-xl text-left transition-all duration-150 cursor-pointer bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 text-white shadow-md shadow-indigo-500/30'
+          : 'flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-xl text-left transition-all duration-150 cursor-pointer text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/80';
       }
       if (tabStaffSub) {
         tabStaffSub.className = isStaff
-          ? 'block text-[9px] truncate text-indigo-500'
+          ? 'block text-[9px] truncate text-indigo-100'
           : 'block text-[9px] truncate text-slate-400';
       }
       if (tabStudent) {
         tabStudent.setAttribute('aria-selected', isStaff ? 'false' : 'true');
         tabStudent.className = isStaff
-          ? 'flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border text-slate-600 hover:text-slate-900 border-transparent'
-          : 'flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-left transition-all cursor-pointer border bg-white text-teal-700 border-teal-100 shadow-sm';
+          ? 'flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-xl text-left transition-all duration-150 cursor-pointer text-slate-600 hover:text-teal-700 hover:bg-teal-50/80'
+          : 'flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-xl text-left transition-all duration-150 cursor-pointer bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white shadow-md shadow-teal-500/30';
       }
       if (tabStudentSub) {
         tabStudentSub.className = isStaff
           ? 'block text-[9px] truncate text-slate-400'
-          : 'block text-[9px] truncate text-teal-600';
+          : 'block text-[9px] truncate text-emerald-100';
       }
       if (panelStaff) {
         panelStaff.classList.toggle('hidden', !isStaff);
@@ -1335,6 +1365,7 @@ $gradeLevels = getGradeLevelOptions($classes);
       if (panelStudent) {
         panelStudent.classList.toggle('hidden', isStaff);
       }
+      syncPortalBannerText();
     }
 
     function fillStaff(u, p) {
@@ -1455,7 +1486,7 @@ $gradeLevels = getGradeLevelOptions($classes);
       const portalDescEl = document.getElementById('portal-header-desc');
       const portalPwWrap = document.getElementById('portal-password-wrap');
       const portalPwUserEl = document.getElementById('portal-password-username');
-      if (portalBadgeEl) {
+      if (currentLoginPortal === 'student' && portalBadgeEl) {
         portalBadgeEl.textContent = requiresStuPw
           ? 'Akses Terproteksi · Kata Sandi'
           : 'Masuk Langsung · Tanpa Sandi';
@@ -1478,14 +1509,9 @@ $gradeLevels = getGradeLevelOptions($classes);
 
       document.querySelectorAll('.portal-acc-btn').forEach((btn) => {
         const isActive = !!(matched && btn.dataset.portalId === matched.id);
-        btn.classList.toggle('bg-emerald-600', isActive);
-        btn.classList.toggle('text-white', isActive);
-        btn.classList.toggle('border-emerald-600', isActive);
-        btn.classList.toggle('shadow-2xs', isActive);
-        btn.classList.toggle('bg-white', !isActive);
-        btn.classList.toggle('text-emerald-800', !isActive);
-        btn.classList.toggle('border-emerald-200', !isActive);
-        btn.classList.toggle('hover:bg-emerald-100/70', !isActive);
+        btn.className = isActive
+          ? 'portal-acc-btn px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-all cursor-pointer whitespace-nowrap bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-transparent shadow-sm shadow-emerald-500/30'
+          : 'portal-acc-btn px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-all cursor-pointer whitespace-nowrap bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50 hover:border-emerald-300';
       });
 
       const stu = STUDENTS.find((s) => s.id === stuSel.value);
